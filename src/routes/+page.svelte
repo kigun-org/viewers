@@ -13,7 +13,12 @@
         Slide
     }
 
-    let status: TabState = TabState.Volume
+    let status: TabState = TabState.Model
+
+    let modelUrls = [
+        '/examples/lower.stl',
+        '/examples/upper.vtp',
+    ]
 </script>
 
 <svelte:head>
@@ -25,13 +30,19 @@
 
     <nav class="nav nav-tabs nav-fill">
         <button aria-current="page" class="nav-link" class:active={status === TabState.Volume}
-                onclick={() => status = TabState.Volume}>Volume
+                onclick={() => status = TabState.Volume}>
+            <i class="bi bi-radioactive me-2"></i>
+            Volume
         </button>
         <button class="nav-link" class:active={status === TabState.Model}
-                onclick={() => status = TabState.Model}>Model
+                onclick={() => status = TabState.Model}>
+            <i class="bi bi-box me-2"></i>
+            Model
         </button>
         <button class="nav-link" class:active={status === TabState.Slide}
-                onclick={() => status = TabState.Slide}>Slide
+                onclick={() => status = TabState.Slide}>
+            <i class="bi bi-search me-2"></i>
+            Slide
         </button>
     </nav>
 
@@ -40,7 +51,7 @@
             {#if status === TabState.Volume}
                 <VolumeViewer/>
             {:else if status === TabState.Model}
-                <ModelViewer/>
+                <ModelViewer urls={modelUrls}/>
             {:else if status === TabState.Slide}
                 <SlideViewer/>
             {/if}

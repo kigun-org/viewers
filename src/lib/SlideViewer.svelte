@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Toolbar from "$lib/toolbar/Toolbar.svelte";
+    import Toolbar from "$lib/common/Toolbar.svelte";
 </script>
 
 <div class="viewer-container">
