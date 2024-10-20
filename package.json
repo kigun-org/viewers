@@ -42,7 +42,12 @@
 	"types": "./dist/index.d.ts",
 	"type": "module",
 	"dependencies": {
+		"@cornerstonejs/core": "^2.0.0-beta.30",
+		"@cornerstonejs/tools": "^2.0.0-beta.30",
+		"@kitware/vtk.js": "^32.1.0",
+		"@types/openseadragon": "^3.0.10",
 		"bootstrap": "^5.3.3",
-		"bootstrap-icons": "^1.11.3"
+		"bootstrap-icons": "^1.11.3",
+		"openseadragon": "^5.0.0"
 	}
 }
