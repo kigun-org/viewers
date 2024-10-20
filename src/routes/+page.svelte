@@ -1,5 +1,8 @@
 <script lang="ts">
     import 'bootstrap/dist/css/bootstrap.min.css';
+    import 'bootstrap-icons/font/bootstrap-icons.min.css';
+    import '@fontsource/source-sans-pro';
+
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import ModelViewer from "$lib/ModelViewer.svelte";
     import SlideViewer from "$lib/SlideViewer.svelte";
@@ -46,6 +49,10 @@
 </section>
 
 <style>
+    :root {
+        --bs-body-font-family: "Source Sans Pro", sans-serif;
+    }
+
     .root {
         display: flex;
         justify-content: center;
