@@ -2,7 +2,7 @@
     import vtkXMLPolyDataReader from "@kitware/vtk.js/IO/XML/XMLPolyDataReader.js";
     import vtkSTLReader from "@kitware/vtk.js/IO/Geometry/STLReader.js";
 
-    let {urls, onready}: { urls: string[], onready: () => void } = $props();
+    let {urls, onready}: { urls: string[], onready: (data: Object[]) => void } = $props();
 
     let resources = $state(urls.map(url => {
         return {url, lengthComputable: false, loaded: 0, total: 0}

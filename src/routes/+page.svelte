@@ -13,12 +13,16 @@
         Slide
     }
 
-    let status: TabState = TabState.Model
+    let status: TabState = TabState.Volume
 
     let modelUrls = [
         '/examples/lower.stl',
         '/examples/upper.vtp',
     ]
+
+    let volumeUrl = '/examples/sample.nrrd'
+
+    let dziUrl = '/examples/demo.dzi'
 </script>
 
 <svelte:head>
@@ -49,11 +53,11 @@
     <div class="root">
         <div class="m-4">
             {#if status === TabState.Volume}
-                <VolumeViewer/>
+                <VolumeViewer url={volumeUrl}/>
             {:else if status === TabState.Model}
                 <ModelViewer urls={modelUrls}/>
             {:else if status === TabState.Slide}
-                <SlideViewer/>
+                <SlideViewer url={dziUrl}/>
             {/if}
         </div>
     </div>

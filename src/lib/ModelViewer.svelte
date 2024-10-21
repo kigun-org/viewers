@@ -1,8 +1,8 @@
 <script lang="ts">
-    import Toolbar from "$lib/common/Toolbar.svelte";
-    import URLLoader from "$lib/model/ModelLoader.svelte";
+    import Toolbar from "./common/Toolbar.svelte";
+    import ModelLoader from "./model/ModelLoader.svelte";
 
-    let { urls, clickToLoad = true } : { urls: string[], clickToLoad: boolean } = $props()
+    let { urls, clickToLoad = true } : { urls: string[], clickToLoad?: boolean } = $props()
 
     enum ViewerState {
         Initialized,
@@ -13,9 +13,9 @@
 
     let status = $state(ViewerState.Initialized)
 
-    let models: [] = $state([])
+    let models: Object[] = $state([])
 
-    function loadModel() {
+    function loadModels() {
         status = ViewerState.Loading
     }
 
@@ -26,21 +26,21 @@
     }
 
     if (!clickToLoad) {
-        loadModel()
+        loadModels()
     }
 </script>
 
 <div class="viewer-container">
     {#if status === ViewerState.Initialized}
         <div class="click-container">
-            <button class="btn" onclick={loadModel}>
+            <button class="btn" onclick={loadModels}>
                 <i class="bi bi-download fs-1"></i>
                 <h1>Click to load data</h1>
             </button>
         </div>
     {:else if status === ViewerState.Loading}
         <div class="click-container">
-            <URLLoader {urls} onready={modelsLoaded} />
+            <ModelLoader {urls} onready={modelsLoaded} />
         </div>
     {:else if status === ViewerState.Ready}
         <Toolbar/>
@@ -48,8 +48,8 @@
 
         <pre>
         {#each models as model}
-            Points: {model.getOutputData().getNumberOfPoints()}
-            Polys: {model.getOutputData().getNumberOfPolys()}
+Points: {model.getOutputData().getNumberOfPoints()}
+Polys: {model.getOutputData().getNumberOfPolys()}
         {/each}
         </pre>
     {:else if status === ViewerState.Error}

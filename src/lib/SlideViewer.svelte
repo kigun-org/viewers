@@ -11,6 +11,6 @@
     .viewer-container {
         position: relative;
         aspect-ratio: 4 / 3;
-        background-color: aliceblue;
+        background-color: paleturquoise;
     }
 </style>
