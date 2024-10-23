@@ -58,7 +58,7 @@
             {#if status === TabState.Volume}
                 <VolumeViewer url={volumeUrl}/>
             {:else if status === TabState.Model}
-                <ModelViewer urls={modelUrls}/>
+                <ModelViewer urls={modelUrls} clickToLoad={false}/>
             {:else if status === TabState.Slide}
                 <SlideViewer url={dziUrl}/>
             {/if}

@@ -7,7 +7,6 @@
 
     import {createTrackballNoHotkeysStyle} from "./interactorStyles.js";
 
-    import ToolbarGlobal from "../common/ToolbarGlobal.svelte";
     import {onMount} from "svelte";
 
     let containerElement
@@ -116,15 +115,4 @@
     })
 </script>
 
-<div style="position: relative">
-    <div bind:this={containerElement} style="min-height: 200px; aspect-ratio: 4 / 3"></div>
-<!--    <ToolbarGlobal bind:models={models} {objectListVisible}-->
-<!--                   on:resetCamera={resetCamera}-->
-<!--                   on:screenshot={saveScreenshot}-->
-<!--                   showScreenshotButton={screenshotCallback !== null}-->
-<!--                   showWindowLevelButton={false}-->
-<!--                   toolbarBackground={true}/>-->
-</div>
-
-<style>
-</style>
+<div bind:this={containerElement} style="min-height: 200px; aspect-ratio: 4 / 3"></div>
