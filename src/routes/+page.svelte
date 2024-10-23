@@ -13,11 +13,14 @@
         Slide
     }
 
-    let status: TabState = TabState.Volume
+    let status: TabState = TabState.Model
+
 
     let modelUrls = [
-        '/examples/lower.stl',
-        '/examples/upper.vtp',
+        // '/examples/lower.stl',
+        // '/examples/upper.vtp',
+        '/examples/models/upper.ply',
+        '/examples/models/lower.stl'
     ]
 
     let volumeUrl = '/examples/sample.nrrd'
