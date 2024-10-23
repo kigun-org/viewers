@@ -9,49 +9,63 @@
 
     import {onMount} from "svelte";
 
+    let { models = $bindable(), screenshotCallback = null } = $props()
+
     let containerElement
 
     let renderer
     let renderWindow
 
-    $: models, renderWindow && renderWindow.render()
+    $effect(() => {
+        if (models.length > 0 && renderWindow) {
+            renderWindow.render()
+        }
+    })
 
+    /* If model values change, update render properties */
+    $effect(() => {
+        for (const model of models) {
+            if (model.actor !== undefined) {
+                if (model.params.visible) {
+                    model.actor.getProperty().setOpacity(model.params.opacity)
+                } else {
+                    model.actor.getProperty().setOpacity(0)
+                }
 
-    /** A list of resources to load; can be of type VOLUME or MODEL */
-    export let models = []
-    export let screenshotCallback = null
-
-    /* Show object list if more than one model/volume is loaded */
-    let objectListVisible = (models.length > 1)
-
-    /* If model values change (most likely visibility), update actor properties */
-    $: for (const model of models) {
-        if (model.actor !== undefined) {
-            if (model.visible) {
-                model.actor.getProperty().setOpacity(model.params.opacity)
-            } else {
-                model.actor.getProperty().setOpacity(0.0)
+                if (model.params.showTexture) {
+                    model.actor.getMapper().setScalarVisibility(true)
+                } else {
+                    model.actor.getMapper().setScalarVisibility(false)
+                }
             }
         }
-    }
 
+        if (renderWindow) {
+            renderWindow.render()
+        }
+    })
 
-    function createModel(model_resource) {
+    function createModel(model) {
+        const outputData = model.source.getOutputData()
+
         const mapper = vtkMapper.newInstance({ scalarVisibility: false });
         const actor = vtkActor.newInstance();
 
         // define default (backup) colors
 
-        actor.getProperty().setColor(model_resource.params.color);
-        actor.getProperty().setOpacity(model_resource.params.opacity);
+        actor.getProperty().setColor(model.params.color);
+        actor.getProperty().setOpacity(model.params.opacity);
 
         actor.setMapper(mapper);
-        mapper.setInputData(model_resource.source.getOutputData());
+        mapper.setInputData(outputData);
 
-        if (model_resource.source.getOutputData().getPointData().getScalars()) {
+        if (outputData.getPointData().getScalars()) {
+            model.params.hasTexture = true
+            model.params.showTexture = true
             mapper.setScalarVisibility(true)
         } else {
-            actor.getProperty().setOpacity(0.7)
+            model.params.hasTexture = false
+            model.params.showTexture = false
         }
 
         return actor
