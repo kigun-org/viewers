@@ -4,7 +4,11 @@
     import Toolbar from "./common/Toolbar.svelte";
     import PropertiesList from "$lib/common/PropertiesList.svelte";
 
-    let {urls, clickToLoad = true}: { urls: string[], clickToLoad: boolean } = $props()
+    let {urls, clickToLoad = true, onscreenshot }: {
+        urls: string[],
+        clickToLoad: boolean,
+        onscreenshot: (image: Blob) => void
+    } = $props()
 
     let models: Object[] = $state([])
 
@@ -28,6 +32,7 @@
 
     function fitToWindow() {
         console.log("fit to view")
+        viewer.resetCamera()
     }
 
     function toggleMenu() {
@@ -35,7 +40,9 @@
     }
 
     function screenshot() {
-        console.log("screenshot")
+        if (onscreenshot) {
+            viewer.screenshot(onscreenshot)
+        }
     }
 </script>
 

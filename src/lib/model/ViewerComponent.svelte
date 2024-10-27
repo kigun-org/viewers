@@ -1,15 +1,15 @@
 <script lang="ts">
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Geometry';
 
-    import vtkActor           from '@kitware/vtk.js/Rendering/Core/Actor';
-    import vtkMapper          from '@kitware/vtk.js/Rendering/Core/Mapper';
+    import vtkActor from '@kitware/vtk.js/Rendering/Core/Actor';
+    import vtkMapper from '@kitware/vtk.js/Rendering/Core/Mapper';
     import vtkGenericRenderWindow from '@kitware/vtk.js/Rendering/Misc/GenericRenderWindow';
 
     import {createTrackballNoHotkeysStyle} from "./interactorStyles.js";
 
     import {onMount} from "svelte";
 
-    let { models = $bindable(), screenshotCallback = null } = $props()
+    let { models = $bindable() } = $props()
 
     let containerElement
 
@@ -83,17 +83,15 @@
         context.imageSmoothingEnabled = false;
         context.drawImage(image, 0, 0);
 
-        return await new Promise(resolve => canvas.toBlob((blob) => resolve(blob)))
+        return await new Promise(resolve => canvas.toBlob((blob) => resolve(blob), "image/jpeg", 1.0))
     }
 
-    export function saveScreenshot() {
-        if (screenshotCallback !== null) {
-            renderWindow.captureImages()[0].then((image) => {
-                return createBlob(image)
-            }).then((blob) => {
-                screenshotCallback(blob)
-            })
-        }
+    export function screenshot(callback) {
+        renderWindow.captureImages()[0].then((image) => {
+            return createBlob(image)
+        }).then((blob) => {
+            callback(blob)
+        })
     }
 
     export function resetCamera() {

@@ -7,14 +7,11 @@
     import ModelViewer from "$lib/ModelViewer.svelte";
     import SlideViewer from "$lib/SlideViewer.svelte";
 
-    enum TabState {
-        Volume,
-        Model,
-        Slide
-    }
+    enum TabState {Volume, Model, Slide}
 
-    let status: TabState = TabState.Model
+    let status: TabState = $state(TabState.Volume)
 
+    let volumeUrl = '/examples/sample.nrrd'
 
     let modelUrls = [
         // '/examples/lower.stl',
@@ -23,9 +20,13 @@
         '/examples/models/lower.stl'
     ]
 
-    let volumeUrl = '/examples/sample.nrrd'
-
     let dziUrl = '/examples/demo.dzi'
+
+    let imageSources: string[] = $state([])
+
+    function saveScreenshot(imageBlob: Blob) {
+        imageSources = [...imageSources, URL.createObjectURL(imageBlob)]
+    }
 </script>
 
 <svelte:head>
@@ -58,13 +59,21 @@
             {#if status === TabState.Volume}
                 <VolumeViewer url={volumeUrl}/>
             {:else if status === TabState.Model}
-                <ModelViewer urls={modelUrls} clickToLoad={false}/>
+                <ModelViewer urls={modelUrls} clickToLoad={false} onscreenshot={saveScreenshot}/>
             {:else if status === TabState.Slide}
                 <SlideViewer url={dziUrl}/>
             {/if}
         </div>
     </div>
 </section>
+
+{#if imageSources.length > 0}
+<section class="container images">
+    {#each imageSources as imageSource}
+        <img src={imageSource} alt="Saved screenshot"/>
+    {/each}
+</section>
+{/if}
 
 <style>
     :root {
@@ -79,5 +88,15 @@
     .root > div {
         flex-grow: 1;
         max-width: 90%;
+    }
+
+    .images {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .images img {
+        height: 150px;
     }
 </style>
