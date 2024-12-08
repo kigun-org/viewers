@@ -1,6 +1,7 @@
 <script lang="ts">
     import Toolbar from "./common/Toolbar.svelte";
     import VolumeLoader from "./volume/VolumeLoader.svelte";
+    import LoadVolume from "./volume/LoadVolume.svelte";
 
     let { url, clickToLoad = true } : { url: string, clickToLoad?: boolean } = $props()
 
@@ -14,6 +15,8 @@
     let status = $state(ViewerState.Initialized)
 
     let volume: Object|undefined = $state(undefined)
+
+    let viewerComponent
 
     function loadVolume() {
         status = ViewerState.Loading
@@ -43,16 +46,18 @@
             <VolumeLoader {url} onready={volumeLoaded} />
         </div>
     {:else if status === ViewerState.Ready}
-        <Toolbar/>
-        <h1>Volume viewer</h1>
+        <LoadVolume bind:this={viewerComponent} />
+<!--        <Toolbar/>-->
 
-        {#if volume}
-        <pre>
-Image type: {volume.imageType.componentType}
-Size: {volume.size}
-Spacing: {volume.spacing}
-        </pre>
-        {/if}
+        <div class="toolbar px-2 py-1">
+            <button onclick={viewerComponent.prevSlice}>Previous</button>
+            <button onclick={viewerComponent.nextSlice}>Next</button>
+        </div>
+<!--        <pre>-->
+<!--Image type: {volume.imageType.componentType}-->
+<!--Size: {volume.size}-->
+<!--Spacing: {volume.spacing}-->
+<!--        </pre>-->
     {:else if status === ViewerState.Error}
         <h1>Error</h1>
     {/if}
@@ -62,7 +67,7 @@ Spacing: {volume.spacing}
     .viewer-container {
         position: relative;
         aspect-ratio: 4 / 3;
-        background-color: darkseagreen;
+        background-color: var(--bs-primary-bg-subtle);
     }
 
     .click-container {
@@ -79,5 +84,15 @@ Spacing: {volume.spacing}
         align-items: center;
         padding: 3rem 2rem;
         cursor: pointer;
+    }
+
+    .toolbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        background-color: rgba(255, 255, 255, 0.8);
     }
 </style>

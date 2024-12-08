@@ -1,5 +1,6 @@
 <script lang="ts">
-    import {nrrdReadImage} from "@itk-wasm/image-io";
+    import {setPipelinesBaseUrl, nrrdReadImage} from "@itk-wasm/image-io";
+    setPipelinesBaseUrl(import.meta.env.BASE_URL + "pipelines")
 
     let {url, onready}: { url: string[], onready: (data: Object) => void } = $props();
 

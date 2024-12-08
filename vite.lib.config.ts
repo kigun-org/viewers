@@ -6,6 +6,7 @@ import {viteStaticCopy} from 'vite-plugin-static-copy'
 let entries = [
     resolve(__dirname, 'src/lib/VolumeViewer.svelte'),
     resolve(__dirname, 'src/lib/ModelViewer.svelte'),
+    resolve(__dirname, 'src/lib/SlideViewer.svelte'),
 ]
 
 const customArgIndex = process.argv.indexOf('--')
@@ -38,7 +39,7 @@ export default defineConfig({
             ],
         }),
         svelte({
-            emitCss: false
+            emitCss: false,
         })
     ],
     publicDir: false,
