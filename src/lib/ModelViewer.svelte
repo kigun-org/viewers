@@ -1,4 +1,6 @@
 <script lang="ts">
+    import "./tailwind.css";
+
     import ModelLoader from "./model/ModelLoader.svelte";
     import ViewerComponent from "./model/ViewerComponent.svelte";
     import Toolbar from "./common/Toolbar.svelte";

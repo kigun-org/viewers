@@ -1,6 +1,5 @@
 <script lang="ts">
     import 'bootstrap/dist/css/bootstrap.min.css';
-    import 'bootstrap-icons/font/bootstrap-icons.min.css';
     import '@fontsource/source-sans-pro';
 
     import VolumeViewer from "$lib/VolumeViewer.svelte";
@@ -9,7 +8,7 @@
 
     enum TabState {Volume, Model, Slide}
 
-    let status: TabState = $state(TabState.Volume)
+    let status: TabState = $state(TabState.Model)
 
     let volumeUrl = '/examples/sample.nrrd'
 
@@ -39,17 +38,14 @@
     <nav class="nav nav-tabs nav-fill">
         <button aria-current="page" class="nav-link" class:active={status === TabState.Volume}
                 onclick={() => status = TabState.Volume}>
-            <i class="bi bi-radioactive me-2"></i>
             Volume
         </button>
         <button class="nav-link" class:active={status === TabState.Model}
                 onclick={() => status = TabState.Model}>
-            <i class="bi bi-box me-2"></i>
             Model
         </button>
         <button class="nav-link" class:active={status === TabState.Slide}
                 onclick={() => status = TabState.Slide}>
-            <i class="bi bi-search me-2"></i>
             Slide
         </button>
     </nav>

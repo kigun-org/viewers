@@ -1,4 +1,6 @@
 <script lang="ts">
+    import "./tailwind.css";
+
     import Toolbar from "./common/Toolbar.svelte";
     import SlideViewer from "./slide/SlideViewer.svelte";
 

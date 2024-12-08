@@ -1,4 +1,6 @@
 <script lang="ts">
+    import "./tailwind.css";
+
     import Toolbar from "./common/Toolbar.svelte";
     import VolumeLoader from "./volume/VolumeLoader.svelte";
     import LoadVolume from "./volume/LoadVolume.svelte";

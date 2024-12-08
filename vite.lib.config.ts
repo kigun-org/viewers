@@ -38,20 +38,14 @@ export default defineConfig({
                 },
             ],
         }),
-        svelte({
-            emitCss: false,
-        })
+        svelte()
     ],
     publicDir: false,
     build: {
         emptyOutDir: entries.length > 1,
         rollupOptions: {
-            external: [
-                'bootstrap',
-                'bootstrap-icons'
-            ],
             output: {
-                manualChunks: undefined
+                manualChunks: (_) => "common"
             }
         },
         lib: {
