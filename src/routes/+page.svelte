@@ -1,10 +1,11 @@
 <script lang="ts">
-    import 'bootstrap/dist/css/bootstrap.min.css';
-    import '@fontsource/source-sans-pro';
-
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import ModelViewer from "$lib/ModelViewer.svelte";
     import SlideViewer from "$lib/SlideViewer.svelte";
+
+    // Load after our components
+    import 'bootstrap/dist/css/bootstrap.min.css';
+    import '@fontsource/source-sans-pro';
 
     enum TabState {Volume, Model, Slide}
 
@@ -55,7 +56,7 @@
             {#if status === TabState.Volume}
                 <VolumeViewer url={volumeUrl}/>
             {:else if status === TabState.Model}
-                <ModelViewer urls={modelUrls} clickToLoad={false} onscreenshot={saveScreenshot}/>
+                <ModelViewer urls={modelUrls} clickToLoad={true} onscreenshot={saveScreenshot}/>
             {:else if status === TabState.Slide}
                 <SlideViewer url={dziUrl}/>
             {/if}

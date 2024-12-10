@@ -111,35 +111,58 @@
 
 <div class="loader-container" class:error={status === ViewerState.Error}>
     {#if status === ViewerState.Initialized}
-        <button class="btn" onclick={loadModels}>
-            <i class="bi bi-download fs-1"></i>
-            <h1>Click to load data</h1>
-        </button>
+        <div>
+            <button class="k-btn k-btn-lg k-btn-outline" onclick={loadModels}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/>
+                    <path d="M7 11l5 5l5 -5"/>
+                    <path d="M12 4l0 12"/>
+                </svg>
+                Click to load data
+            </button>
+        </div>
     {:else if status === ViewerState.Loading}
         <div class="loading">
-            <h1>Loading data</h1>
+            <div class="k-text-lg">Loading data</div>
             {#each resources as resource}
-                {#if !resource.lengthComputable || progress(resource) === 100}
-                    <div class="progress" role="progressbar" aria-label="Downloading...">
-                        <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
-                    </div>
+                {#if !resource.lengthComputable}
+                    <progress class="k-progress k-w-56" aria-label="Downloading..."></progress>
                 {:else}
-                    <div class="progress" role="progressbar"
-                         aria-label="Downloading..." aria-valuemax="100" aria-valuemin="0"
-                         aria-valuenow={progress(resource)}>
-                        <div class="progress-bar" style={`width: ${progress(resource)}%`}>{progress(resource)}%</div>
-                    </div>
+                    <progress class="k-progress k-w-56" aria-label="Downloading..."
+                              value={progress(resource)} max="100"></progress>
                 {/if}
             {/each}
         </div>
     {:else if status === ViewerState.Error}
-        <div class="error">
-            <h1 class="text-danger">
-                <i class="bi bi-exclamation-triangle me-2"></i>
-                Error
-            </h1>
-            <p class="text-danger-emphasis">{errorMessage}</p>
+        <div>
+            <div role="alert" class="k-alert k-alert-error">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                    <path d="M12 9v4"/>
+                    <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/>
+                    <path d="M12 16h.01"/>
+                </svg>
+                <span>
+                    Error. Please reload the page.<br>
+                    {errorMessage}
+                </span>
+            </div>
         </div>
+
+<!--        <div class="k-bg-error k-text-error">-->
+<!--            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"-->
+<!--                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"-->
+<!--                 class="icon icon-tabler icons-tabler-outline icon-tabler-alert-triangle">-->
+<!--                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>-->
+<!--                <path d="M12 9v4"/>-->
+<!--                <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/>-->
+<!--                <path d="M12 16h.01"/>-->
+<!--            </svg>-->
+<!--            <h1>Error</h1>-->
+<!--            <p>{errorMessage}</p>-->
+<!--        </div>-->
     {/if}
 </div>
 
@@ -151,7 +174,7 @@
         height: 100%;
     }
 
-    .loader-container.error {
+    .loader-container .error {
         background-color: var(--bs-danger-bg-subtle);
     }
 
@@ -161,15 +184,5 @@
         gap: 1rem;
         align-items: center;
         padding: 1rem;
-    }
-
-    .loader-container > button {
-        padding: 5rem;
-        cursor: pointer;
-    }
-
-    .progress {
-        width: 20rem;
-        height: 1rem;
     }
 </style>

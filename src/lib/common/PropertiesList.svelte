@@ -19,29 +19,37 @@
     }
 </script>
 
-<div class="overlay-menu">
+<div class="overlay-menu k-select-none k-m-2 k-p-2 k-flex k-flex-col k-gap-1">
     {#each models as model, index}
         <div class="item">
-            <div style:background={generateModelColor(model.params)}></div>
-            <div>
-                <label>
-                    <input type="checkbox" bind:checked={model.params.visible}>
+            <div class="k-form-control">
+                <label class="k-label k-cursor-pointer">
                     <strong>Model {index+1}</strong>
+                    <input type="checkbox" class="k-checkbox"
+                           bind:checked={model.params.visible} />
                 </label>
-
-                {#if model.params.visible}
-                    {#if model.params.hasTexture}
-                        <label>
-                            <input type="checkbox" bind:checked={model.params.showTexture}>
-                            <span>Show colors</span>
-                        </label>
-                    {/if}
-                    <label>
-                        <span>Opacity</span>
-                        <input type="range" min="0" max="1.0" step="0.05" bind:value={model.params.opacity}>
-                    </label>
-                {/if}
             </div>
+
+            {#if model.params.visible}
+                <div class="k-flex k-gap-2">
+                    <div class="k-w-4 k-ml-1" style:background={generateModelColor(model.params)}></div>
+                    <div class="k-flex-auto">
+                        {#if model.params.hasTexture}
+                            <div class="k-form-control">
+                                <label class="k-label k-cursor-pointer">
+                                    <span>Show colors</span>
+                                    <input type="checkbox" class="k-checkbox k-checkbox-sm"
+                                           bind:checked={model.params.showTexture} />
+                                </label>
+                            </div>
+                        {/if}
+                        <label class="k-label k-gap-3 k-justify-between w-100">
+                            <span>Opacity</span>
+                            <input type="range" min="0" max="1.0" step="0.05" class="k-range k-range-sm k-w-32" bind:value={model.params.opacity}>
+                        </label>
+                    </div>
+                </div>
+            {/if}
         </div>
     {/each}
 </div>
@@ -51,48 +59,9 @@
         position: absolute;
         top: 39px;
         right: 0;
-        margin: 0.5rem;
 
-        display: flex;
-        flex-direction: column;
-        gap: 0.5em;
+        min-width: 16rem;
 
-        padding: 0.5rem;
-        min-width: 15rem;
-
-        background-color: rgba(var(--bs-light-rgb), 0.9);
+        background-color: oklch(var(--b1) / 0.8);
     }
-
-    .overlay-menu div, .overlay-menu label {
-        user-select: none;
-    }
-
-    .item {
-        display: flex;
-        gap: 0.75rem;
-    }
-
-    .item > *:first-child {
-        padding: 0 0.35rem;
-    }
-
-    .item > *:nth-child(2) {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-
-    label {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    input[type=range] {
-        width: 8.5rem;
-    }
-
-    a {
-        color: yellow;
-    }
-</style>
+    </style>

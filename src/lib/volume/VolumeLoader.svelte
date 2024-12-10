@@ -71,14 +71,9 @@
 <div class="loading">
     <h1>Loading data</h1>
     {#if !resource.lengthComputable || progress(resource) === 100}
-        <div class="progress" role="progressbar" aria-label="Downloading...">
-            <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
-        </div>
+        <progress class="k-progress k-w-56" aria-label="Downloading..."></progress>
     {:else}
-        <div class="progress" role="progressbar"
-             aria-label="Downloading..." aria-valuemax="100" aria-valuemin="0" aria-valuenow={progress(resource)}>
-            <div class="progress-bar" style={`width: ${progress(resource)}%`}>{progress(resource)}%</div>
-        </div>
+        <progress class="k-progress k-w-56" aria-label="Downloading..." value={progress(resource)} max="100"></progress>
     {/if}
 </div>
 
@@ -88,10 +83,5 @@
         flex-direction: column;
         gap: 1rem;
         align-items: center;
-    }
-
-    .progress {
-        width: 20rem;
-        height: 1rem;
     }
 </style>

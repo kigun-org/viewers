@@ -48,7 +48,7 @@
     }
 </script>
 
-<div class="viewer-container">
+<div class="viewer-container k-relative k-bg-base-200">
     {#if models.length === 0}
         <ModelLoader {urls} {clickToLoad}
                      onready={modelsLoaded}/>
@@ -63,8 +63,6 @@
 
 <style>
     .viewer-container {
-        position: relative;
         aspect-ratio: 4 / 3;
-        background-color: var(--bs-primary-bg-subtle);
     }
 </style>
