@@ -35,43 +35,39 @@
     }
 </script>
 
-<div class="viewer-container">
-    {#if status === ViewerState.Initialized}
-        <div class="click-container">
-            <button class="btn" onclick={loadVolume}>
-                <i class="bi bi-download fs-1"></i>
-                <h1>Click to load data</h1>
-            </button>
-        </div>
-    {:else if status === ViewerState.Loading}
-        <div class="click-container">
-            <VolumeLoader {url} onready={volumeLoaded} />
-        </div>
-    {:else if status === ViewerState.Ready}
-        <LoadVolume bind:this={viewerComponent} />
-<!--        <Toolbar/>-->
+<div class="viewers" style="aspect-ratio: 4 / 3">
+    <div class="k-relative k-h-full k-bg-base-200">
+        {#if status === ViewerState.Initialized}
+            <div class="click-container">
+                <button class="btn" onclick={loadVolume}>
+                    <i class="bi bi-download fs-1"></i>
+                    <h1>Click to load data</h1>
+                </button>
+            </div>
+        {:else if status === ViewerState.Loading}
+            <div class="click-container">
+                <VolumeLoader {url} onready={volumeLoaded} />
+            </div>
+        {:else if status === ViewerState.Ready}
+            <LoadVolume bind:this={viewerComponent} />
+    <!--        <Toolbar/>-->
 
-        <div class="toolbar px-2 py-1">
-            <button onclick={viewerComponent.prevSlice}>Previous</button>
-            <button onclick={viewerComponent.nextSlice}>Next</button>
-        </div>
-<!--        <pre>-->
-<!--Image type: {volume.imageType.componentType}-->
-<!--Size: {volume.size}-->
-<!--Spacing: {volume.spacing}-->
-<!--        </pre>-->
-    {:else if status === ViewerState.Error}
-        <h1>Error</h1>
-    {/if}
+            <div class="toolbar px-2 py-1">
+                <button onclick={viewerComponent.prevSlice}>Previous</button>
+                <button onclick={viewerComponent.nextSlice}>Next</button>
+            </div>
+    <!--        <pre>-->
+    <!--Image type: {volume.imageType.componentType}-->
+    <!--Size: {volume.size}-->
+    <!--Spacing: {volume.spacing}-->
+    <!--        </pre>-->
+        {:else if status === ViewerState.Error}
+            <h1>Error</h1>
+        {/if}
+    </div>
 </div>
 
 <style>
-    .viewer-container {
-        position: relative;
-        aspect-ratio: 4 / 3;
-        background-color: var(--bs-primary-bg-subtle);
-    }
-
     .click-container {
         display: flex;
         justify-content: center;

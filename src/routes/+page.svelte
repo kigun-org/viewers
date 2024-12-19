@@ -1,11 +1,10 @@
 <script lang="ts">
+    import 'bootstrap/dist/css/bootstrap.min.css';
+    import '@fontsource/source-sans-pro';
+
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import ModelViewer from "$lib/ModelViewer.svelte";
     import SlideViewer from "$lib/SlideViewer.svelte";
-
-    // Load after our components
-    import 'bootstrap/dist/css/bootstrap.min.css';
-    import '@fontsource/source-sans-pro';
 
     enum TabState {Volume, Model, Slide}
 

@@ -40,7 +40,7 @@ export default defineConfig({
         }),
         svelte()
     ],
-    publicDir: false,
+    publicDir: (entries.length > 1),
     build: {
         emptyOutDir: entries.length > 1,
         rollupOptions: {

@@ -27,15 +27,9 @@
     }
 </script>
 
-<div class="viewer-container">
-    <SlideViewer {resources} {saveCallback} />
-    <Toolbar/>
+<div class="viewer-container viewers" style="aspect-ratio: 4 / 3;">
+    <div class="k-relative k-h-full k-bg-base-200">
+        <SlideViewer {resources} {saveCallback} />
+        <Toolbar/>
+    </div>
 </div>
-
-<style>
-    .viewer-container {
-        position: relative;
-        aspect-ratio: 4 / 3;
-        background-color: paleturquoise;
-    }
-</style>

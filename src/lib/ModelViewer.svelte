@@ -4,7 +4,7 @@
     import ModelLoader from "./model/ModelLoader.svelte";
     import ViewerComponent from "./model/ViewerComponent.svelte";
     import Toolbar from "./common/Toolbar.svelte";
-    import PropertiesList from "$lib/common/PropertiesList.svelte";
+    import PropertiesList from "/src/lib/common/PropertiesList.svelte";
 
     let {urls, clickToLoad = true, onscreenshot }: {
         urls: string[],
@@ -48,21 +48,17 @@
     }
 </script>
 
-<div class="viewer-container k-relative k-bg-base-200">
-    {#if models.length === 0}
-        <ModelLoader {urls} {clickToLoad}
-                     onready={modelsLoaded}/>
-    {:else}
-        <ViewerComponent bind:this={viewer} bind:models={models}/>
-        <Toolbar onfittowindow={fitToWindow} ontogglemenu={toggleMenu} onscreenshot={screenshot}/>
-        {#if menuVisible}
-            <PropertiesList bind:models={models}/>
+<div class="viewers" style="aspect-ratio: 4 / 3">
+    <div class="k-relative k-h-full k-bg-base-200">
+        {#if models.length === 0}
+            <ModelLoader {urls} {clickToLoad}
+                         onready={modelsLoaded}/>
+        {:else}
+            <ViewerComponent bind:this={viewer} bind:models={models}/>
+            <Toolbar onfittowindow={fitToWindow} ontogglemenu={toggleMenu} onscreenshot={screenshot}/>
+            {#if menuVisible}
+                <PropertiesList bind:models={models}/>
+            {/if}
         {/if}
-    {/if}
+    </div>
 </div>
-
-<style>
-    .viewer-container {
-        aspect-ratio: 4 / 3;
-    }
-</style>
