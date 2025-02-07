@@ -7,13 +7,18 @@ let entries = [
     resolve(__dirname, 'src/lib/VolumeViewer.svelte'),
     resolve(__dirname, 'src/lib/ModelViewer.svelte'),
     resolve(__dirname, 'src/lib/SlideViewer.svelte'),
+    resolve(__dirname, 'src/lib/loaders/dicom/DICOMLoader.svelte'),
+    resolve(__dirname, 'src/lib/loaders/pdf/PDFLoader.svelte'),
 ]
+let cssFileName = "viewers"
 
 const customArgIndex = process.argv.indexOf('--')
 if (customArgIndex > 0 && process.argv.length >= customArgIndex) {
+    const entry = process.argv.splice(customArgIndex + 1)
     entries = [
-        resolve(__dirname, `src/lib/${process.argv.splice(customArgIndex + 1)}.svelte`)
+        resolve(__dirname, `src/lib/${entry}.svelte`)
     ]
+    cssFileName = entry[0]
 }
 
 export default defineConfig({
@@ -27,7 +32,10 @@ export default defineConfig({
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-read-*.{js,wasm,wasm.zst}',
                     dest: 'pipelines'
                 },
-
+                {
+                    src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-write-*.{js,wasm,wasm.zst}',
+                    dest: 'pipelines'
+                },
                 {
                     src: 'node_modules/@itk-wasm/dicom/dist/pipelines/read-dicom-tags.{js,wasm,wasm.zst}',
                     dest: 'pipelines'
@@ -52,6 +60,7 @@ export default defineConfig({
             entry: entries,
             formats: ['es'],
             fileName: (_, entryAlias) => `${entryAlias}.js`,
+            cssFileName: cssFileName
         }
     }
 });

@@ -1,35 +1,17 @@
 <script lang="ts">
     import "./tailwind.css";
 
-    import Toolbar from "./common/Toolbar.svelte";
-    import SlideViewer from "./slide/SlideViewer.svelte";
+    import ViewerComponent from "./slide/ViewerComponent.svelte";
 
-    let { url } : { url: string } = $props()
-
-    const resources: Resource[] = $state([
-        {
-            type: 'WHOLE_SLIDE',
-            url: url,
-            mpp: 0.22044397416396622
-        }
-    ])
-
-    let saveCallback = (blob: Blob) => {
-        const urlCreator = window.URL || window.webkitURL
-        const dataURL = urlCreator.createObjectURL(blob)
-
-        const image = new Image()
-        image.onload = () => {
-            const thumbs = document.getElementById('thumbs')
-            thumbs.appendChild(image)
-        }
-        image.src = dataURL
-    }
+    let { url, mpp, onscreenshot } : {
+        url: string,
+        mpp: number,
+        onscreenshot?: (image: Blob) => void
+    } = $props()
 </script>
 
-<div class="viewer-container viewers" style="aspect-ratio: 4 / 3;">
+<div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-h-full k-bg-base-200">
-        <SlideViewer {resources} {saveCallback} />
-        <Toolbar/>
+        <ViewerComponent {url} {mpp} {onscreenshot} />
     </div>
 </div>

@@ -7,7 +7,7 @@
         urls: string[],
         clickToLoad?: boolean,
         onready: (data: Object[]) => void
-    } = $props();
+    } = $props()
 
     let resources = $state(urls.map(url => {
         return {url, lengthComputable: false, loaded: 0, total: 0}

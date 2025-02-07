@@ -9,7 +9,7 @@
     let {urls, clickToLoad = true, onscreenshot }: {
         urls: string[],
         clickToLoad: boolean,
-        onscreenshot: (image: Blob) => void
+        onscreenshot?: (image: Blob) => void
     } = $props()
 
     let models: Object[] = $state([])
@@ -33,7 +33,6 @@
     let menuVisible = $state(true)
 
     function fitToWindow() {
-        console.log("fit to view")
         viewer.resetCamera()
     }
 
@@ -54,7 +53,7 @@
             <ModelLoader {urls} {clickToLoad}
                          onready={modelsLoaded}/>
         {:else}
-            <ViewerComponent bind:this={viewer} bind:models={models}/>
+            <ViewerComponent bind:this={viewer} bind:models={models} />
             <Toolbar onfittowindow={fitToWindow} ontogglemenu={toggleMenu} onscreenshot={screenshot}/>
             {#if menuVisible}
                 <PropertiesList bind:models={models}/>

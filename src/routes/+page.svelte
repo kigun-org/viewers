@@ -5,8 +5,10 @@
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import ModelViewer from "$lib/ModelViewer.svelte";
     import SlideViewer from "$lib/SlideViewer.svelte";
+    import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
+    import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";
 
-    enum TabState {Volume, Model, Slide}
+    enum TabState {Volume, Model, Slide, DICOM, PDF}
 
     let status: TabState = $state(TabState.Model)
 
@@ -21,10 +23,22 @@
 
     let dziUrl = '/examples/demo.dzi'
 
+    let dicomFiles: File[] = $state([])
+
+    let pdfFile: File|undefined = $state(undefined)
+
     let imageSources: string[] = $state([])
 
     function saveScreenshot(imageBlob: Blob) {
         imageSources = [...imageSources, URL.createObjectURL(imageBlob)]
+    }
+
+    function onLoadComplete(image) {
+        console.log(image)
+    }
+
+    function onUploadPDF(files: File[], progressCallback) {
+        console.log(files)
     }
 </script>
 
@@ -48,6 +62,14 @@
                 onclick={() => status = TabState.Slide}>
             Slide
         </button>
+        <button class="nav-link" class:active={status === TabState.DICOM}
+                onclick={() => status = TabState.DICOM}>
+            DICOM
+        </button>
+        <button class="nav-link" class:active={status === TabState.PDF}
+                onclick={() => status = TabState.PDF}>
+            PDF
+        </button>
     </nav>
 
     <div class="root">
@@ -57,7 +79,19 @@
             {:else if status === TabState.Model}
                 <ModelViewer urls={modelUrls} clickToLoad={true} onscreenshot={saveScreenshot}/>
             {:else if status === TabState.Slide}
-                <SlideViewer url={dziUrl}/>
+                <SlideViewer url={dziUrl} mpp={0.22044397416396622} />
+            {:else if status === TabState.DICOM}
+                {#if dicomFiles.length === 0}
+                    <input type="file" onchange={e => dicomFiles = e.target.files} multiple webkitdirectory>
+                {:else}
+                    <DICOMLoader fileList={dicomFiles} loadcomplete={onLoadComplete} />
+                {/if}
+            {:else if status === TabState.PDF}
+                {#if !pdfFile}
+                    <input type="file" onchange={e => pdfFile = e.target.files[0]}>
+                {:else}
+                    <PDFLoader file={pdfFile} upload={onUploadPDF} />
+                {/if}
             {/if}
         </div>
     </div>
