@@ -17,9 +17,9 @@
         onscreenshot?: () => void
     } = $props()
 
-    let zoomInButton: HTMLButtonElement | undefined
-    let zoomOutButton: HTMLButtonElement | undefined
-    let fitToWindowButton: HTMLButtonElement | undefined
+    let zoomInButton: HTMLButtonElement | undefined = $state()
+    let zoomOutButton: HTMLButtonElement | undefined = $state()
+    let fitToWindowButton: HTMLButtonElement | undefined = $state()
 
     export function getZoomInButton() { return zoomInButton }
 
