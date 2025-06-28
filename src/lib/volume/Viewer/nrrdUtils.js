@@ -1,4 +1,4 @@
-import {setPipelinesBaseUrl, readImage, writeImage} from "@itk-wasm/image-io";
+import {setPipelinesBaseUrl, readImage} from "@itk-wasm/image-io";
 
 setPipelinesBaseUrl(import.meta.env.BASE_URL + "pipelines")
 

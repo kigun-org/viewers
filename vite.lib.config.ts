@@ -21,7 +21,7 @@ if (customArgIndex > 0 && process.argv.length >= customArgIndex) {
 }
 
 export default defineConfig({
-    base: '/static/viewers/',
+    base: '/static/js/viewers/',
     optimizeDeps: {
         exclude: ['itk-wasm', '@itk-wasm/mesh-io', '@itk-wasm/image-io', '@itk-wasm/dicom'],
     },
@@ -57,11 +57,11 @@ export default defineConfig({
     publicDir: (entries.length > 1),
     build: {
         emptyOutDir: entries.length > 1,
-        rollupOptions: {
-            output: {
-                // manualChunks: (_) => "common"
-            }
-        },
+        // rollupOptions: {
+        //     output: {
+        //         manualChunks: (_) => "common"
+        //     }
+        // },
         lib: {
             entry: entries,
             formats: ['es'],
