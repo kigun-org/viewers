@@ -9,8 +9,21 @@
 
     let shift = $state(0)
 
-    function generateRGBColor(params) {
-        return `rgba(${params.color[0] * 255}, ${params.color[1] * 255}, ${params.color[2] * 255}, ${params.opacity})`
+    function generateModelColor(visible, params) {
+        if (!visible) {
+            return 'transparent'
+        } else if (params.showTexture) {
+            return `linear-gradient(rgba(255, 0, 0, ${params.opacity / 3}),
+            rgba(255, 165, 0, ${params.opacity / 3}),
+            rgba(255, 255, 0, ${params.opacity / 3}),
+            rgba(165, 255, 0, ${params.opacity / 3}),
+            rgba(0, 255, 0, ${params.opacity / 3}),
+            rgba(0, 255, 165, ${params.opacity / 3}),
+            rgba(0, 165, 255, ${params.opacity / 3}),
+            rgba(0, 0, 255, ${params.opacity / 3}))`;
+        } else {
+            return `rgba(${params.color[0] * 255}, ${params.color[1] * 255}, ${params.color[2] * 255}, ${params.opacity})`
+        }
     }
 
     function _updateShift(newValue) {
@@ -19,15 +32,17 @@
     }
 </script>
 
-<div class="k-absolute k-top-14 k-right-2 k-bg-base-200/90 k-p-2 k-b" class:k-hidden={!visible}>
+<div class="k-absolute k-top-14 k-right-4 k-bg-base-200/90 k-w-64 k-p-2 k-b" class:k-hidden={!visible}>
     {#if volume && volume.clip}
-        <div role="menuitem" class="k-max-w-64">
-            <label class="k-label k-justify-start k-gap-3">
-                <input class="k-checkbox" type="checkbox" bind:checked={volume.visible}>
-                <span>Volume</span>
-            </label>
+        <div class="item">
+            <div class="k-form-control">
+                <label class="k-label k-cursor-pointer">
+                    <strong>Volume</strong>
+                    <input type="checkbox" class="k-checkbox" bind:checked={volume.visible} />
+                </label>
+            </div>
 
-            <div class="k-ms-10">
+            {#if volume.visible}
                 <input type="range" min="-2000" max="2000" class="k-range k-range-sm"
                        bind:value={() => shift, _updateShift} disabled={!volume.visible} />
 
@@ -43,18 +58,41 @@
 
                 <button class="k-btn k-btn-sm k-w-full k-mt-1" disabled={!volume.visible || !volume.clip.enabled}
                         onclick={updateClipPlane}>Normal to camera</button>
-            </div>
+            {/if}
         </div>
     {/if}
 
     {#each models as model, index}
-        <label class="k-label k-justify-start k-gap-3">
-            <input type="checkbox" class="k-checkbox" bind:checked={model.visible}>
-            <svg  xmlns="http://www.w3.org/2000/svg"  width="20"  height="20"  viewBox="0 0 24 24"  fill={generateRGBColor(model.params)}  stroke="none"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10" />
-            </svg>
-            Model {index+1}
-        </label>
+        <div class:k-mb-4={model.visible && index < models.length - 1}>
+            <div class="k-form-control">
+                <label class="k-label k-cursor-pointer">
+                    <strong>Model {index+1}</strong>
+                    <input type="checkbox" class="k-checkbox"
+                           bind:checked={model.visible} />
+                </label>
+            </div>
+
+            {#if model.visible}
+                <div class="k-flex k-gap-2">
+                    <div class="k-w-4 k-ml-1" style:background={generateModelColor(model.visible, model.params)}></div>
+                    <div class="k-flex-auto">
+                        {#if model.params.hasTexture}
+                            <div class="k-form-control">
+                                <label class="k-label k-cursor-pointer">
+                                    <span>Show colors</span>
+                                    <input type="checkbox" class="k-checkbox k-checkbox-sm"
+                                           bind:checked={model.params.showTexture} />
+                                </label>
+                            </div>
+                        {/if}
+                        <label class="k-label k-gap-3 k-justify-between w-100">
+                            <span>Opacity</span>
+                            <input type="range" min="0" max="1.0" step="0.05" class="k-range k-range-sm k-w-32" bind:value={model.params.opacity}>
+                        </label>
+                    </div>
+                </div>
+            {/if}
+        </div>
     {/each}
 </div>
 

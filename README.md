@@ -1,58 +1,66 @@
-# create-svelte
+# 3D viewer
 
-Everything you need to build a Svelte library, powered by [`create-svelte`](https://github.com/sveltejs/kit/tree/main/packages/create-svelte).
+A web-based 3D viewer with specialized functionality for medical imaging data.
+DICOM volumes and STL files are supported.
 
-Read more about creating a library [in the docs](https://kit.svelte.dev/docs/packaging).
+Based on VTK (vtk.js and itk-wasm), will eventually support all formats itk-wasm supports.
 
-## Creating a project
+## Installation
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```bash
-# create a new project in the current directory
-npm create svelte@latest
-
-# create a new project in my-app
-npm create svelte@latest my-app
+```
+git clone https://github.com/kigun-org/3d-viewer/
+cd 3d-viewer
+npm install
 ```
 
-## Developing
+## Local development version
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```bash
+```
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-Everything inside `src/lib` is part of your library, everything inside `src/routes` can be used as a showcase or preview app.
+## Building the components library
 
-## Building
-
-To build your library:
-
-```bash
-npm run package
+```
+vite -c vite.lib.config.js build 
 ```
 
-To create a production version of your showcase app:
+Copy the contents of the `dist` directory to your project.
 
-```bash
-npm run build
-```
+## Using the viewer
 
-You can preview the production build with `npm run preview`.
+```html
+<link rel="stylesheet" href=".../bootstrap/dist/css/bootstrap.min.css"></link>
+<link rel="stylesheet" href=".../bootstrap-icons/font/bootstrap-icons.min.css"></link>
 
-> To deploy your app, you may need to install an [adapter](https://kit.svelte.dev/docs/adapters) for your target environment.
+...
 
-## Publishing
+<div id="viewer"></div>
 
-Go into the `package.json` and give your package the desired name through the `"name"` option. Also consider adding a `"license"` field and point it to a `LICENSE` file which you can create from a template (one popular option is the [MIT license](https://opensource.org/license/mit/)).
-
-To publish your library to [npm](https://www.npmjs.com):
-
-```bash
-npm publish
+<script type="module">
+    import Viewer from '.../Viewer.js';
+    const viewerElement = document.getElementById("viewer")
+    
+    const resourceExample = [
+        {
+            id: 42, // a unique ID
+            caption: "Model", // a description of the model
+            params: '{ "color": [ 0.8, 0.8, 1.0 ], "opacity": 1.0 }', // display color and opacity
+            type: "MODEL", // MODEL for STL files
+            url: 'data/sample.stl' // the URL of the model
+        }
+    ]
+    
+    function saveScreenshot(imageBlob) {
+        // process the Blob containing a PNG image
+    }
+    
+    new Viewer({
+        target: viewerElement,
+        props: {
+            resources: resourceExample, // A list of resources to load (see example above)
+            screenshotCallback: saveScreenshot // A function that is called with the screenshot image as an argument (optional)
+        }
+    })
+</script>
 ```

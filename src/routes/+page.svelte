@@ -2,7 +2,6 @@
     import 'bootstrap/dist/css/bootstrap.min.css';
     import '@fontsource/source-sans-pro';
 
-    import ModelViewer from "$lib/ModelViewer.svelte";
     import SlideViewer from "$lib/SlideViewer.svelte";
     import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
     import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";
@@ -12,18 +11,27 @@
 
     let status: TabState = $state(TabState.Volume)
 
+    let modelResources = [
+        {
+            type: "MODEL",
+            url: '/examples/models/upper.ply'
+        },
+        {
+            type: "MODEL",
+            url: '/examples/models/lower.stl'
+        }
+    ]
+
     let resources = [
         {
             type: "VOLUME",
             url: '/examples/sample.nrrd'
-        }
-    ]
-
-    let modelUrls = [
-        // '/examples/lower.stl',
-        // '/examples/upper.vtp',
-        '/examples/models/upper.ply',
-        '/examples/models/lower.stl'
+        },
+        // {
+        //     type: "VOLUME",
+        //     url: '/examples/20240413.nrrd'
+        // },
+        ...modelResources
     ]
 
     let dziUrl = '/examples/demo.dzi'
@@ -50,6 +58,8 @@
 <svelte:head>
     <title>Viewers</title>
 </svelte:head>
+
+<!--<Slice {resources} />-->
 
 <section class="container">
     <h1 class="title mb-4">Viewers</h1>
@@ -80,9 +90,9 @@
     <div class="root">
         <div class="m-4">
             {#if status === TabState.Volume}
-                <VolumeViewer {resources} screenshotCallback={saveScreenshot}/>
+                <VolumeViewer resources={resources} clickToLoad={true} screenshotCallback={saveScreenshot}/>
             {:else if status === TabState.Model}
-                <ModelViewer urls={modelUrls} clickToLoad={true} onscreenshot={saveScreenshot}/>
+                <VolumeViewer resources={modelResources} clickToLoad={true} screenshotCallback={saveScreenshot}/>
             {:else if status === TabState.Slide}
                 <SlideViewer url={dziUrl} mpp={0.22044397416396622} />
             {:else if status === TabState.DICOM}

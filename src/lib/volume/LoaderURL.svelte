@@ -1,65 +1,60 @@
-<script>
-    import vtkXMLPolyDataReader from "@kitware/vtk.js/IO/XML/XMLPolyDataReader";
-    import vtkSTLReader from "@kitware/vtk.js/IO/Geometry/STLReader";
+<script lang="ts">
+    import vtkXMLPolyDataReader from "@kitware/vtk.js/IO/XML/XMLPolyDataReader.js";
+    import vtkSTLReader from "@kitware/vtk.js/IO/Geometry/STLReader.js";
+    import vtkPLYReader from "@kitware/vtk.js/IO/Geometry/PLYReader.js";
 
     import {convertNRRDtoItk} from "./Viewer/nrrdUtils.js";
-    import {convertItkToVtkImage} from "@kitware/vtk.js/Common/DataModel/ITKHelper";
+    import {convertItkToVtkImage} from "@kitware/vtk.js/Common/DataModel/ITKHelper.js";
     import {convertTIFFtoItk} from "./Viewer/tiffUtils.js";
+    import {onMount} from "svelte";
 
-
-    /**
-     * @typedef {Object} Props
-     * @property {any} resources
-     * @property {string} [mediaURL] - A base URL to prepend to all resource URLs
-     * @property {any} complete
-     * @property {any} error
-     */
-
-    /** @type {Props} */
     let {
-        resources = $bindable(),
+        resources = $bindable([]),
         mediaURL = '',
         complete,
-        error
+        error = (message: string) => { return }
+    }: {
+        resources: any[],
+        mediaURL?: string,
+        complete: (models: [], volume: Object|undefined) => void,
+        error?: (message: string) => void
     } = $props();
 
-    let models = $state([])
-    let volume = $state(undefined)
+    let loading: boolean = $state(false)
+    let resourcesLoaded: number = $state(0)
+    let volumeLoading = false
 
-    let loading = $state(false)
-    let pending = $state(0)
+    let progressBars: {} = $state({})
 
-    let progressBars = $state({})
+    let models: [] = []
+    let volume: Object|undefined = undefined
 
     $effect(() => {
-        if (loading && pending === 0) {
+        if (loading && resourcesLoaded === resources.length) {
             complete(models, volume)
             loading = false
         }
     });
 
-    function createProgressCallback(url) {
+    function createProgressCallback(url: string) {
         progressBars[url] = {
             loaded: 0,
             total: null,
-            percent: null
+            lengthComputable: false
         }
 
-        return (progressEvent) => {
+        return (progressEvent: ProgressEvent) => {
+            progressBars[url].lengthComputable = progressEvent.lengthComputable
             progressBars[url].loaded = progressEvent.loaded
-
-            if (progressEvent.lengthComputable) {
-                progressBars[url].total = progressEvent.total
-                progressBars[url].progress = progressEvent.loaded / progressEvent.total
-                progressBars[url].percent = Math.floor(progressBars[url].progress * 100)
-            } else {
-                progressBars[url].progress = null
-                progressBars[url].percent = null
-            }
+            progressBars[url].total = progressEvent.total
         }
     }
 
-    async function fetchData(url, progressCallback) {
+    function progress({loaded, total}) {
+        return Math.round(loaded / total * 100)
+    }
+
+    async function fetchData(url: string, progressCallback: (e: ProgressEvent) => void) {
         return fetch(url)
             .then((response) => {
                 let total_length = 0
@@ -78,8 +73,6 @@
                 const reader = response.body.getReader();
                 return new ReadableStream({
                     start(controller) {
-                        return pump()
-
                         function pump() {
                             return reader.read().then(({done, value}) => {
                                 if (done) {
@@ -105,6 +98,8 @@
                                 return pump()
                             })
                         }
+
+                        return pump()
                     },
                 });
             })
@@ -113,31 +108,38 @@
     }
 
     function processModel(model_resource) {
-        pending++
-
         const progressCallback = createProgressCallback(model_resource.url)
 
         fetchData(mediaURL + model_resource.url, progressCallback)
             .then((arrayBuffer) => {
-                let reader = vtkXMLPolyDataReader.newInstance()
+                const fileName = <string>model_resource.url.split('/').pop()
+                const fileExtension = <string>fileName.split('.').pop()
+
+                let reader: vtkSTLReader | vtkPLYReader | vtkXMLPolyDataReader
+
+                if (fileExtension === 'stl') {
+                    reader = vtkSTLReader.newInstance()
+                } else if (fileExtension === 'ply') {
+                    reader = vtkPLYReader.newInstance()
+                } else if (fileExtension === 'vtp') {
+                    reader = vtkXMLPolyDataReader.newInstance()
+                } else {
+                    console.error("Unsupported file format.")
+                    return
+                }
+
                 try {
                     reader.parseAsArrayBuffer(arrayBuffer)
-                } catch (e) {
-                    // error reading the XMLPolyData, try using the STL reader
-                    try {
-                        reader = vtkSTLReader.newInstance()
-                        reader.parseAsArrayBuffer(arrayBuffer)
-                    } catch (err) {
-                        error(`could not open resource (${err.name}).`)
-                        return
-                    }
+                } catch (err) {
+                    error(`could not open resource (${err.name}).`)
+                    return
                 }
 
                 model_resource.source = reader.getOutputData()
                 model_resource.visible = true
 
-                models = [...models, model_resource]
-                pending--
+                models.push(model_resource)
+                resourcesLoaded++
             })
             .catch((err) => {
                 error(`could not open resource (${err}).`)
@@ -145,10 +147,11 @@
     }
 
     function processVolume(volume_resource) {
-        if (volume !== undefined)
-            throw Error("Multiple volumes are not supported.")
-
-        pending++
+        if (volumeLoading) {
+            error("Multiple volumes are not supported.")
+            return
+        }
+        volumeLoading = true
 
         const progressCallback = createProgressCallback(volume_resource.url)
 
@@ -164,7 +167,7 @@
                 volume_resource.source = vtkImage
 
                 volume = volume_resource
-                pending--
+                resourcesLoaded++
             })
             .catch((err) => {
                 error(`could not open resource (${err}).`)
@@ -172,16 +175,16 @@
     }
 
     function processStack(volume_resource) {
-        if (volume !== undefined)
-            throw Error("Multiple volumes are not supported.")
-
-        pending++
+        if (volumeLoading) {
+            error("Multiple volumes are not supported.")
+            return
+        }
+        volumeLoading = true
 
         const progressCallback = createProgressCallback(volume_resource.url)
 
         fetchData(mediaURL + volume_resource.url, progressCallback)
             .then((arrayBuffer) => {
-                // return convertTIFFtoItk(arrayBuffer, progressCallback)
                 return convertTIFFtoItk(arrayBuffer, progressCallback)
             })
             .then((itkImage) => {
@@ -193,95 +196,35 @@
                 volume_resource.source = vtkImage
 
                 volume = volume_resource
-                pending--
+                resourcesLoaded++
             })
             .catch((err) => {
                 error(`could not open resource (${err}).`)
             })
     }
 
-    loading = true
+    onMount(() => {
+        loading = true
 
-    for (const resource of resources) {
-        if (resource.type === "VOLUME") {
-            // Set default paramaters for VOLUME if none are specified
-            const defaultParams = {
-                window: 4000,
-                level: 1000,
-                sample_distance: 0.4,
-                color_transfer: [ // intensity, R (0-1), G, B
-                    [200.0, 0.8, 0.6, 0.4],
-                    [2000.0, 1.0, 1.0, 1.0]
-                ],
-                piecewise: [ // intensity, opacity (0-1)
-                    [300.0, 0],
-                    [500.0, 0.7],
-                    [2000.0, 1.0]
-                ],
-                shading: true,
-                ambient: 0.2,
-                diffuse: 0.7,
-                specular: 0.3,
-                specular_power: 8.0
+        for (const resource of resources) {
+            if (resource.type === "VOLUME") {
+                processVolume(resource)
+            } else if (resource.type === "STACK") {
+                processStack(resource)
+            } else if (resource.type === "MODEL") {
+                processModel(resource)
             }
-            if (resource.params !== undefined && resource.params !== null) {
-                resource.params = {...defaultParams, ...resource.params}
-            } else {
-                resource.params = defaultParams
-            }
-
-            processVolume(resource)
-        } else if (resource.type === "STACK") {
-            // Set default paramaters for STACK if none are specified
-            const defaultParams = {
-                window: 255,
-                level: 127.5,
-                sample_distance: 2,
-                independent_components: true,
-                color_transfer: [ // intensity, R (0-1), G, B
-                    // [100.0, 0.2, 0.2, 0.2],
-                    // [200.0, 1.0, 0.0, 0.0]
-                ],
-                piecewise: [ // intensity, opacity (0-1)
-                    [50.0, 0.0],
-                    [100.0, 0.01],
-                    [255.0, 0.2]
-                ],
-                shading: false,
-                ambient: 0.2,
-                diffuse: 0.7,
-                specular: 0.3,
-                specular_power: 8.0
-            }
-            if (resource.params !== undefined && resource.params !== null) {
-                resource.params = {...defaultParams, ...resource.params}
-            } else {
-                resource.params = defaultParams
-            }
-
-            processStack(resource)
-        } else if (resource.type === "MODEL") {
-            // Set default paramaters for MODEL if none are specified
-            const defaultParams = {
-                color: [0.8, 0.8, 1.0],
-                opacity: 1.0
-            }
-            if (resource.params !== undefined && resource.params !== null) {
-                resource.params = {...defaultParams, ...resource.params}
-            } else {
-                resource.params = defaultParams
-            }
-
-            processModel(resource)
         }
-    }
+    })
 </script>
 
-<div>Loading data</div>
+<div class="k-text-lg">Loading data</div>
+
 {#each Object.values(progressBars) as progressBar}
-    {#if progressBar.percent === null}
-        <progress></progress>
+    {#if !progressBar.lengthComputable}
+        <progress class="k-progress k-w-56" aria-label="Downloading..."></progress>
     {:else}
-        <progress value={progressBar.progress}>{progressBar.percent}%</progress>
+        <progress class="k-progress k-w-56" aria-label="Downloading..."
+                  value={progress(progressBar)} max="100">{progressBar.percent}%</progress>
     {/if}
 {/each}

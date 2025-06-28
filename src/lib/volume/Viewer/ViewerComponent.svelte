@@ -47,15 +47,17 @@
     /* Toggle model visibility (update actor properties) */
     $effect(() => {
         for (const model of models) {
-            if (model.actor !== undefined) {
-                model.actor.setVisibility(model.visible)
-            }
+            if (!model.actor) return
+
+            model.actor.setVisibility(model.visible)
+            model.actor.getProperty().setOpacity(model.params.opacity)
+            model.actor.getMapper().setScalarVisibility(model.params.showTexture)
         }
     });
 
     /* Toggle volume visibility (update actor properties) */
     $effect(() => {
-        if (volume !== undefined && volume.actor !== undefined) {
+        if (volume && volume.actor) {
             volume.actor.setVisibility(volume.visible)
         }
     })
@@ -448,14 +450,12 @@
 
 <div class="k-relative k-w-full k-h-full">
     <div class="k-grid k-grid-cols-2">
+        <Window3D bind:models={models} bind:maximized={maximized} bind:this={window3D}
+                  bind:volume={volume} showToolbar={showLocalToolbar}/>
         {#if volume}
             <Window2D bind:this={windowAxial} bind:maximized={maximized} {scaleInPixels}
                       {pointerEntered} {pointerLeft}
                       {viewAttributes} viewMode={ViewMode.AXIAL} {widget}/>
-        {/if}
-        <Window3D bind:models={models} bind:maximized={maximized} bind:this={window3D}
-                  bind:volume={volume} showToolbar={showLocalToolbar}/>
-        {#if volume}
             <Window2D bind:this={windowCoronal} bind:maximized={maximized} {scaleInPixels}
                       {pointerEntered} {pointerLeft}
                       {viewAttributes} viewMode={ViewMode.CORONAL} {widget}/>

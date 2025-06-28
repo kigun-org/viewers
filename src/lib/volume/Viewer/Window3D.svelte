@@ -37,8 +37,12 @@
     let renderWindow
 
     $effect(() => {
-        if (!models) return
-        models.map(m => m.visible) // change when model visibility changes
+        // run when model parameters change
+        for (const model of models) {
+            model.visible,
+            model.params.opacity,
+            model.params.showTexture
+        }
 
         tick().then(() => {
             if (!renderWindow) return
@@ -47,8 +51,8 @@
     })
 
     $effect(() => {
-        if (!volume) return
-        volume.visible // change when volume visibility changes
+        // run when volume visibility changes
+        volume && volume.visible
 
         tick().then(() => {
             if (!renderWindow) return
@@ -70,6 +74,15 @@
 
         actor.setMapper(mapper)
         mapper.setInputData(model_resource.source)
+
+        if (model_resource.source.getPointData().getScalars()) {
+            model_resource.params.hasTexture = true
+            model_resource.params.showTexture = true
+            mapper.setScalarVisibility(true)
+        } else {
+            model_resource.params.hasTexture = false
+            model_resource.params.showTexture = false
+        }
 
         return actor
     }
@@ -141,7 +154,6 @@
         Array.from(volume.params.piecewise).forEach((e) => {
             piecewiseFunction.addPoint(e[0] + newValue, e[1])
         })
-
         volume.actor.getProperty().setScalarOpacity(0, piecewiseFunction)
 
         renderWindow.render()

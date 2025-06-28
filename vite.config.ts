@@ -13,7 +13,10 @@ export default defineConfig({
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-read-*.{js,wasm,wasm.zst}',
                     dest: 'pipelines'
                 },
-
+                {
+                    src: 'node_modules/@itk-wasm/image-io/dist/pipelines/tiff-read-*.{js,wasm,wasm.zst}',
+                    dest: 'pipelines'
+                },
                 {
                     src: 'node_modules/@itk-wasm/dicom/dist/pipelines/read-dicom-tags.{js,wasm,wasm.zst}',
                     dest: 'pipelines'
