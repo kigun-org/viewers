@@ -47,9 +47,6 @@
 	"types": "./dist/index.d.ts",
 	"type": "module",
 	"dependencies": {
-		"@cornerstonejs/core": "^2.19.5",
-		"@cornerstonejs/nifti-volume-loader": "^2.19.5",
-		"@cornerstonejs/tools": "^2.19.5",
 		"@fontsource/source-sans-pro": "^5.1.0",
 		"@itk-wasm/dicom": "^7.5.0",
 		"@itk-wasm/image-io": "^1.5.0",

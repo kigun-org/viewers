@@ -2,17 +2,22 @@
     import 'bootstrap/dist/css/bootstrap.min.css';
     import '@fontsource/source-sans-pro';
 
-    import VolumeViewer from "$lib/VolumeViewer.svelte";
     import ModelViewer from "$lib/ModelViewer.svelte";
     import SlideViewer from "$lib/SlideViewer.svelte";
     import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
     import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";
+    import VolumeViewer from "$lib/VolumeViewer.svelte";
 
     enum TabState {Volume, Model, Slide, DICOM, PDF}
 
-    let status: TabState = $state(TabState.Model)
+    let status: TabState = $state(TabState.Volume)
 
-    let volumeUrl = '/examples/sample.nrrd'
+    let resources = [
+        {
+            type: "VOLUME",
+            url: '/examples/sample.nrrd'
+        }
+    ]
 
     let modelUrls = [
         // '/examples/lower.stl',
@@ -75,7 +80,7 @@
     <div class="root">
         <div class="m-4">
             {#if status === TabState.Volume}
-                <VolumeViewer url={volumeUrl}/>
+                <VolumeViewer {resources} screenshotCallback={saveScreenshot}/>
             {:else if status === TabState.Model}
                 <ModelViewer urls={modelUrls} clickToLoad={true} onscreenshot={saveScreenshot}/>
             {:else if status === TabState.Slide}
