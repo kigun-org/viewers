@@ -1,5 +1,7 @@
-interface Resource {
-    type: string,
+interface SlideResource {
+    type: "WHOLE_SLIDE",
     url: string,
-    mpp: number
+    params: {
+        mpp: number
+    }
 }

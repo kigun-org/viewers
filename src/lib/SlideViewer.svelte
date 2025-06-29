@@ -4,13 +4,12 @@
     import ViewerComponent from "./slide/ViewerComponent.svelte";
     import {onMount} from "svelte";
 
-    let { url, mpp, onscreenshot } : {
-        url: string,
-        mpp: number,
+    let { resource, onscreenshot } : {
+        resource: SlideResource
         onscreenshot?: (image: Blob) => void
     } = $props()
 
-    let wrapper: HTMLElement = $state()
+    let wrapper: HTMLElement
     let viewerVisible: boolean = $state(false)
 
     onMount(() => {
@@ -28,7 +27,7 @@
 <div class="viewers" style="aspect-ratio: 4 / 3">
     <div bind:this={wrapper} class="k-relative k-h-full k-bg-base-200">
         {#if viewerVisible}
-            <ViewerComponent {url} {mpp} {onscreenshot} />
+            <ViewerComponent url={resource.url} mpp={resource.params.mpp} {onscreenshot} />
         {/if}
     </div>
 </div>

@@ -1,30 +1,34 @@
 <script lang="ts">
     import OpenSeadragon, {type FullyLoadedChangeTiledImageEvent} from 'openseadragon';
     import addScaleBar from './openseadragon-scalebar.js';
-    import {onMount} from "svelte";
+    import {onMount, tick} from "svelte";
     import Toolbar from "../common/Toolbar.svelte";
 
-    export let url: string
-    export let mpp: number
+    let {
+        url,
+        mpp,
+        onscreenshot = undefined
+    }: {
+        url: string,
+        mpp: number,
+        onscreenshot?: ((image: Blob) => void)
+    } = $props()
 
-    export let onscreenshot: ((image: Blob) => void) | undefined
+    let viewer: OpenSeadragon.Viewer
+    let viewerElement: HTMLDivElement
 
-    let saveScreenshot = undefined
-    if (onscreenshot !== undefined) {
-        saveScreenshot = () => {
+    let toolbarComponent: Toolbar
+
+    let loading = $state(true)
+
+    function saveScreenshot() {
+        if (onscreenshot) {
             // viewer.scalebarInstance.getImageWithScalebarAsCanvas().toBlob((blob: Blob) => { /* ... */ })
             viewer.drawer.canvas.toBlob((blob: Blob) => {
                 onscreenshot(blob)
             })
         }
     }
-
-    let toolbar: Toolbar
-
-    let viewer: OpenSeadragon.Viewer
-    let viewerElement: HTMLDivElement
-
-    let loading = true
 
     onMount(() => {
         addScaleBar(OpenSeadragon)
@@ -38,9 +42,9 @@
             showNavigator: true,
             // navigatorPosition: "BOTTOM_RIGHT",
             navigatorBorderColor: 'transparent',
-            zoomInButton: toolbar.getZoomInButton(),
-            zoomOutButton: toolbar.getZoomOutButton(),
-            homeButton: toolbar.getFitToWindowButton(),
+            zoomInButton: toolbarComponent.getZoomInButton(),
+            zoomOutButton: toolbarComponent.getZoomOutButton(),
+            homeButton: toolbarComponent.getFitToWindowButton(),
             showFullPageControl: false
         })
         viewer.scalebar({
@@ -54,18 +58,12 @@
     })
 </script>
 
-<div bind:this={viewerElement} class="slide_viewer"></div>
-<Toolbar bind:this={toolbar} {loading}
-         onfittowindow={() => {}} onscreenshot={saveScreenshot} onzoomin={() => {}}
-         onzoomout={() => {}}/>
+<div bind:this={viewerElement} style="min-height: 200px; aspect-ratio: 4 / 3; background-color: #1a1a1a"></div>
+<Toolbar bind:this={toolbarComponent} {loading}
+         onfittowindow={() => {}} onscreenshot={saveScreenshot}
+         onzoomin={() => {}} onzoomout={() => {}}/>
 
 <style>
-    .slide_viewer {
-        aspect-ratio: 4 / 3;
-        min-height: 400px;
-        background-color: #1a1a1a;
-    }
-
     :global(.openseadragon-container .navigator) {
         margin: 2.75rem 0.35rem 0 0 !important;
     }

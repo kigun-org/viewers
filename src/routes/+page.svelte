@@ -9,7 +9,7 @@
 
     enum TabState {Volume, Model, Slide, DICOM, PDF}
 
-    let status: TabState = $state(TabState.Volume)
+    let status: TabState = $state(TabState.Slide)
 
     let modelResources = [
         {
@@ -22,6 +22,14 @@
         }
     ]
 
+    let slideResource = {
+        type: "WHOLE_SLIDE" as "WHOLE_SLIDE",
+        url: '/examples/demo.dzi',
+        params: {
+            mpp: 0.22044397416396622
+        }
+    }
+
     let resources = [
         {
             type: "VOLUME",
@@ -33,8 +41,6 @@
         // },
         ...modelResources
     ]
-
-    let dziUrl = '/examples/demo.dzi'
 
     let dicomFiles: File[] = $state([])
 
@@ -94,7 +100,7 @@
             {:else if status === TabState.Model}
                 <VolumeViewer resources={modelResources} clickToLoad={true} screenshotCallback={saveScreenshot}/>
             {:else if status === TabState.Slide}
-                <SlideViewer url={dziUrl} mpp={0.22044397416396622} />
+                <SlideViewer resource={slideResource} onscreenshot={saveScreenshot} />
             {:else if status === TabState.DICOM}
                 {#if dicomFiles.length === 0}
                     <input type="file" onchange={e => dicomFiles = e.target.files} multiple webkitdirectory>
