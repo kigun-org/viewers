@@ -38,8 +38,8 @@
 
     let maximized = $state.raw((startMaximized || volume === undefined) ? ViewMode.THREE_D : null)
 
-    /* If no volumes are loaded, only show 3D view */
-    let showLocalToolbar = (volume !== undefined)
+    /* Only show 2D views if viewing a volume (but not an RGB one) */
+    let show2D = volume && (!volume.params || (volume.params && !volume.params.rgb))
 
     /* Show object list if more than one model/volume is loaded */
     let objectListVisible = (models.length > 1) || (volume !== undefined)
@@ -455,8 +455,8 @@
 <div class="k-relative k-w-full k-h-full">
     <div class="k-grid k-grid-cols-2">
         <Window3D bind:models={models} bind:maximized={maximized} bind:this={window3D}
-                  bind:volume={volume} showToolbar={showLocalToolbar}/>
-        {#if volume}
+                  bind:volume={volume} showToolbar={show2D}/>
+        {#if show2D}
             <Window2D bind:this={windowAxial} bind:maximized={maximized} {scaleInPixels}
                       {pointerEntered} {pointerLeft}
                       {viewAttributes} viewMode={ViewMode.AXIAL} {widget}/>
@@ -471,7 +471,7 @@
     <ToolbarGlobal bind:models={models} bind:volume={volume} {objectListVisible}
                    {resetCamera} {resetWindowLevel} screenshot={saveScreenshot}
                    {updateShift} {updateClipPlane}
-                   showWindowLevelButton={volume !== undefined}
+                   showWindowLevelButton={show2D}
                    showScreenshotButton={screenshotCallback !== null}
-                   toolbarBackground={volume === undefined}/>
+                   toolbarBackground={!show2D}/>
 </div>

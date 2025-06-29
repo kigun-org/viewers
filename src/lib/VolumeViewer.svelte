@@ -51,58 +51,60 @@
         })
 
         if (_volume) {
-            if (_volume.type === "VOLUME") {
-                // Set default paramaters for VOLUME if none are specified
+            // Set default paramaters for VOLUME if none are specified
+            const defaultParams = {
+                window: 4000,
+                level: 1000,
+                sample_distance: 0.4,
+                color_transfer: [ // intensity, R (0-1), G, B
+                    [200.0, 0.8, 0.6, 0.4],
+                    [2000.0, 1.0, 1.0, 1.0]
+                ],
+                piecewise: [ // intensity, opacity (0-1)
+                    [300.0, 0],
+                    [500.0, 0.7],
+                    [2000.0, 1.0]
+                ],
+                shading: true,
+                ambient: 0.2,
+                diffuse: 0.7,
+                specular: 0.3,
+                specular_power: 8.0
+            }
+
+            const filename = _volume.url.toLowerCase()
+            if (filename.endsWith('.tif') || filename.endsWith('.tiff')) {
+                // Histology stack default parameters
                 const defaultParams = {
-                    window: 4000,
-                    level: 1000,
-                    sample_distance: 0.4,
+                    window: 255,
+                    level: 127.5,
+                    sample_distance: 2,
+                    rgb: true,
                     color_transfer: [ // intensity, R (0-1), G, B
-                        [200.0, 0.8, 0.6, 0.4],
-                        [2000.0, 1.0, 1.0, 1.0]
+                        // [100.0, 0.2, 0.2, 0.2],
+                        // [200.0, 1.0, 0.0, 0.0]
                     ],
                     piecewise: [ // intensity, opacity (0-1)
-                        [300.0, 0],
-                        [500.0, 0.7],
-                        [2000.0, 1.0]
+                        [50.0, 0.0],
+                        [100.0, 0.01],
+                        [255.0, 0.2]
                     ],
-                    shading: true,
+                    shading: false,
                     ambient: 0.2,
                     diffuse: 0.7,
                     specular: 0.3,
                     specular_power: 8.0
                 }
+            }
 
-                const filename = _volume.url.toLowerCase()
-                if (filename.endsWith('.tif') || filename.endsWith('.tiff')) {
-                    // Histology stack default parameters
-                    const defaultParams = {
-                        window: 255,
-                        level: 127.5,
-                        sample_distance: 2,
-                        rgb: true,
-                        color_transfer: [ // intensity, R (0-1), G, B
-                            // [100.0, 0.2, 0.2, 0.2],
-                            // [200.0, 1.0, 0.0, 0.0]
-                        ],
-                        piecewise: [ // intensity, opacity (0-1)
-                            [50.0, 0.0],
-                            [100.0, 0.01],
-                            [255.0, 0.2]
-                        ],
-                        shading: false,
-                        ambient: 0.2,
-                        diffuse: 0.7,
-                        specular: 0.3,
-                        specular_power: 8.0
-                    }
+            if (_volume.params !== undefined && _volume.params !== null) {
+                _volume.params = {...defaultParams, ..._volume.params}
+                if (_volume.params.rgb) {
+                    // FIXME: 2D slices don't work for RGB images at the moment (image is distorted)
+                    startMaximized = true
                 }
-
-                if (_volume.params !== undefined && _volume.params !== null) {
-                    _volume.params = {...defaultParams, ..._volume.params}
-                } else {
-                    _volume.params = defaultParams
-                }
+            } else {
+                _volume.params = defaultParams
             }
         }
         volume = _volume
