@@ -56,6 +56,6 @@
 		"bootstrap-icons": "^1.13.1",
 		"itk-wasm": "^1.0.0-b.192",
 		"openseadragon": "^5.0.1",
-		"pdfjs-dist": "^4.10.38"
+		"pdfjs-dist": "^5.3.31"
 	}
 }

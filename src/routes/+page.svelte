@@ -9,7 +9,7 @@
 
     enum TabState {Volume, Model, Slide, DICOM, PDF}
 
-    let status: TabState = $state(TabState.Slide)
+    let status: TabState = $state(TabState.Volume)
 
     let modelResources = [
         {
