@@ -208,9 +208,11 @@
 
         for (const resource of resources) {
             if (resource.type === "VOLUME") {
-                processVolume(resource)
-            } else if (resource.type === "STACK") {
-                processStack(resource)
+                if (resource.url.endsWith('.tif')) {
+                    processStack(resource)
+                } else {
+                    processVolume(resource)
+                }
             } else if (resource.type === "MODEL") {
                 processModel(resource)
             }

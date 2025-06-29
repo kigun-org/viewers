@@ -8,8 +8,8 @@
 
     let {
         resources = [],
-        clickToLoad = resources.some((r) => r.type === "VOLUME" || r.type === "STACK"),
-        startMaximized = resources.every((r) => r.type !== "VOLUME" && r.type !== "STACK"),
+        clickToLoad = resources.some((r) => r.type === "VOLUME"),
+        startMaximized = resources.every((r) => r.type !== "VOLUME"),
         screenshotCallback = null,
         mediaURL = ''
     }: {
@@ -72,33 +72,32 @@
                     specular: 0.3,
                     specular_power: 8.0
                 }
-                if (_volume.params !== undefined && _volume.params !== null) {
-                    _volume.params = {...defaultParams, ..._volume.params}
-                } else {
-                    _volume.params = defaultParams
+
+                const filename = _volume.url.toLowerCase()
+                if (filename.endsWith('.tif') || filename.endsWith('.tiff')) {
+                    // Histology stack default parameters
+                    const defaultParams = {
+                        window: 255,
+                        level: 127.5,
+                        sample_distance: 2,
+                        rgb: true,
+                        color_transfer: [ // intensity, R (0-1), G, B
+                            // [100.0, 0.2, 0.2, 0.2],
+                            // [200.0, 1.0, 0.0, 0.0]
+                        ],
+                        piecewise: [ // intensity, opacity (0-1)
+                            [50.0, 0.0],
+                            [100.0, 0.01],
+                            [255.0, 0.2]
+                        ],
+                        shading: false,
+                        ambient: 0.2,
+                        diffuse: 0.7,
+                        specular: 0.3,
+                        specular_power: 8.0
+                    }
                 }
-            } else if (_volume.type === "STACK") {
-                // Set default paramaters for STACK if none are specified
-                const defaultParams = {
-                    window: 255,
-                    level: 127.5,
-                    sample_distance: 2,
-                    independent_components: true,
-                    color_transfer: [ // intensity, R (0-1), G, B
-                        // [100.0, 0.2, 0.2, 0.2],
-                        // [200.0, 1.0, 0.0, 0.0]
-                    ],
-                    piecewise: [ // intensity, opacity (0-1)
-                        [50.0, 0.0],
-                        [100.0, 0.01],
-                        [255.0, 0.2]
-                    ],
-                    shading: false,
-                    ambient: 0.2,
-                    diffuse: 0.7,
-                    specular: 0.3,
-                    specular_power: 8.0
-                }
+
                 if (_volume.params !== undefined && _volume.params !== null) {
                     _volume.params = {...defaultParams, ..._volume.params}
                 } else {
