@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Geometry';
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Volume';
 
@@ -31,7 +31,7 @@
     /** @type {Props} */
     let {
         models = $bindable([]),
-        volume = $bindable(undefined),
+        volume = $bindable(),
         screenshotCallback = null,
         startMaximized = false
     } = $props();
@@ -299,14 +299,16 @@
         })
     }
 
-    function resetCamera() {
+    function resetCamera(only2D: boolean = false) {
         if (volume !== undefined) {
             widget.getWidgetState().setPlanes({...initialPlanesState})
             widget.setCenter(widget.getWidgetState().getImage().getCenter())
             updateViews()
         }
 
-        window3D.resetCamera()
+        if (!only2D) {
+            window3D.resetCamera()
+        }
     }
 
     function resetWindowLevel() {
@@ -442,8 +444,10 @@
                 obj.renderer.resetCamera()
                 obj.renderer.getActiveCamera().zoom(1.25)
 
-                obj.interactor.render();
-            });
+                obj.interactor.render()
+            })
+
+            resetCamera(true)
         }
     })
 </script>

@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
     import {onMount, tick} from 'svelte'
 
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Geometry';
@@ -139,11 +139,12 @@
         if (renderer && renderWindow) {
             const camera = renderer.getActiveCamera()
             camera.setPosition(0, -1, 0)
-            camera.setViewUp([0, 0, 1])
-            renderer.updateLightsGeometryToFollowCamera()
+            camera.setFocalPoint(0, 0, 0)
+            camera.setViewUp([0, 1, 0])
 
+            renderer.updateLightsGeometryToFollowCamera()
             renderer.resetCamera()
-            renderer.getActiveCamera().zoom(1.5)
+            renderer.getActiveCamera().zoom(1.25)
 
             renderWindow.render()
         }

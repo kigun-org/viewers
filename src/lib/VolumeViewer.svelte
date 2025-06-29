@@ -142,9 +142,9 @@
     }
 </script>
 
-<div class="viewers" style="aspect-ratio: 4 / 3">
+<div class="viewers" style="width: 100%; aspect-ratio: 4 / 3">
     {#if status === ViewerState.Initialized}
-        <div class="k-flex k-h-full k-flex-col k-items-center k-justify-center k-gap-2 k-bg-blue-100">
+        <div class="k-hidden md:k-flex k-h-full k-flex-col k-items-center k-justify-center k-gap-2 k-bg-blue-100">
             <button class="k-flex k-btn k-btn-lg k-btn-outline" onclick={loadResources}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
@@ -157,10 +157,12 @@
                 <span>Click to load data</span>
             </button>
         </div>
-        <!--        <div class="lg:k-hidden k-text-xl k-p-8">-->
-        <!--            Display too small for 3D viewer.<br>-->
-        <!--            Please view this page on a larger screen.-->
-        <!--        </div>-->
+        <div class="k-flex md:k-hidden k-h-full k-flex-col k-items-center k-justify-center k-bg-blue-100">
+            <p class="k-text-xl k-text-center k-p-8">
+            Display too small for 3D viewer.<br>
+            Please view this page on a larger screen.
+            </p>
+        </div>
     {:else if status === ViewerState.Loading}
         <div class="k-flex k-h-full k-flex-col k-items-center k-justify-center k-gap-2 k-bg-blue-100">
             <LoaderURL {resources} {mediaURL} complete={resourcesLoaded} error={handleError}/>

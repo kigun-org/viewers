@@ -32,9 +32,9 @@
     }
 </script>
 
-<div class="k-absolute k-top-14 k-right-4 k-bg-base-200/90 k-w-64 k-p-2 k-b" class:k-hidden={!visible}>
+<div class="k-absolute k-top-14 k-right-4 k-max-h-full k-overflow-y-scroll k-bg-base-200/90 k-w-64 k-p-2 k-b" class:k-hidden={!visible}>
     {#if volume && volume.clip}
-        <div class="item">
+        <div class:k-mb-4={volume.visible && models.length > 0}>
             <div class="k-form-control">
                 <label class="k-label k-cursor-pointer">
                     <strong>Volume</strong>
