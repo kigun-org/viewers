@@ -52,59 +52,58 @@
 
         if (_volume) {
             // Set default paramaters for VOLUME if none are specified
-            const defaultParams = {
+            let defaultParams = {
                 window: 4000,
                 level: 1000,
-                sample_distance: 0.4,
                 color_transfer: [ // intensity, R (0-1), G, B
-                    [200.0, 0.8, 0.6, 0.4],
-                    [2000.0, 1.0, 1.0, 1.0]
+                    // CT-Bone preset:
+                    // [363.0, 0.73, 0.25, 0.3],
+                    // [1020.0, 0.9, 0.81, 0.55],
+                    // [3450.0, 1.0, 1.0, 1.0]
+                    [363.0, 0.83, 0.55, 0.6],
+                    [820.0, 1.0, 0.91, 0.75],
+                    [3450.0, 1.0, 1.0, 1.0]
                 ],
                 piecewise: [ // intensity, opacity (0-1)
-                    [300.0, 0],
-                    [500.0, 0.7],
-                    [2000.0, 1.0]
+                    [363.0, 0],
+                    [1020.0, 0.72],
+                    [3450.0, 0.71]
                 ],
                 shading: true,
-                ambient: 0.2,
-                diffuse: 0.7,
-                specular: 0.3,
-                specular_power: 8.0
+                ambient: 0.1,
+                diffuse: 0.9,
+                specular: 0.2,
+                specular_power: 10.0
             }
 
             const filename = _volume.url.toLowerCase()
             if (filename.endsWith('.tif') || filename.endsWith('.tiff')) {
-                // Histology stack default parameters
-                const defaultParams = {
+                // Histology stack default parameters (for RGB volumes with a black background)
+                defaultParams = {
                     window: 255,
                     level: 127.5,
-                    sample_distance: 2,
-                    rgb: true,
-                    color_transfer: [ // intensity, R (0-1), G, B
-                        // [100.0, 0.2, 0.2, 0.2],
-                        // [200.0, 1.0, 0.0, 0.0]
+                    color_transfer: [
+                        // intensity, R (0-1), G, B
                     ],
-                    piecewise: [ // intensity, opacity (0-1)
-                        [50.0, 0.0],
+                    piecewise: [
+                        // intensity, opacity (0-1)
+                        [25.0, 0.0],
                         [100.0, 0.01],
-                        [255.0, 0.2]
+                        [255.0, 0.3]
                     ],
-                    shading: false,
-                    ambient: 0.2,
-                    diffuse: 0.7,
-                    specular: 0.3,
-                    specular_power: 8.0
+                    shading: false
                 }
             }
 
             if (_volume.params !== undefined && _volume.params !== null) {
                 _volume.params = {...defaultParams, ..._volume.params}
-                if (_volume.params.rgb) {
-                    // FIXME: 2D slices don't work for RGB images at the moment (image is distorted)
-                    startMaximized = true
-                }
             } else {
                 _volume.params = defaultParams
+            }
+
+            if (_volume.params.rgb) {
+                // FIXME: 2D slices don't work for RGB images at the moment (image is distorted)
+                startMaximized = true
             }
         }
         volume = _volume

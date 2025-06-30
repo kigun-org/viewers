@@ -11,21 +11,155 @@
 
     let status: TabState = $state(TabState.Volume)
 
-    let modelResources = [
-        {
-            type: "MODEL",
-            url: '/examples/models/upper.ply'
-        },
-        {
-            type: "MODEL",
-            url: '/examples/models/lower.stl'
-        }
-    ]
+    let model1 = {
+        type: "MODEL",
+        url: '/examples/models/lower.stl'
+    }
 
-    let volumeResource = {
+    let model2 = {
+        type: "MODEL",
+        url: '/examples/models/upper.ply'
+    }
+
+    let volume_fovL_resS = {
+        type: "VOLUME",
+        url: '/examples/20231125.nrrd'
+    }
+
+    let volume_fovS_resS = {
         type: "VOLUME",
         url: '/examples/sample.nrrd'
     }
+
+    let volume_fosS_resL = {
+        type: "VOLUME",
+        url: '/examples/20240413.nrrd'
+    }
+
+    let twoVolumes = [
+        volume_fovL_resS,
+        {
+            type: "VOLUME",
+            url: '/examples/20240413.nrrd'
+        },
+    ]
+
+    let modelDoesNotExist = {
+        type: "MODEL",
+        url: 'blabla.stl'
+    }
+
+    let volumeDoesNotExist = {
+        type: "VOLUME",
+        url: 'blabla.nrrd'
+    }
+
+    let histology_brain = [
+        {
+            type: "VOLUME",
+            url: '/examples/histology/adjC3_tau7_isovol_Ch3-1.tif',
+            params: {
+                "color_transfer": [
+                    [100.0, 0.2, 0.2, 0.2],
+                    [150.0, 1.0, 0.0, 0.0]
+                ],
+                "piecewise": [
+                    [50.0, 0.0],
+                    [100.0, 0.01],
+                    [300.0, 0.3]
+                ],
+            }
+        }
+    ]
+
+    let histology_embryo = [
+        {
+            type: "VOLUME",
+            url: '/examples/histology/embryo_colorized-1.tif',
+            params: {
+                rgb: true
+            }
+        }
+    ]
+
+    let histology_ileum_tif_lores = [
+        {
+            type: "VOLUME",
+            url: '/examples/histology/ileum stack no glitch transferred colour complete-2.tif',
+            params: {
+                // For a white background
+                rgb: true,
+                "piecewise": [
+                    [353.0, 0.1],
+                    [355.0, 0.0]
+                ],
+            }
+        }
+    ]
+
+    let histology_ileum_tif = [
+        {
+            type: "VOLUME",
+            url: '/examples/histology/ileum stack no glitch transferred colour complete-1.tif',
+            params: {
+                rgb: true,
+                "piecewise": [
+                    [353.0, 0.1],
+                    [355.0, 0.0]
+                ],
+            }
+        }
+    ]
+
+    let histology_ileum_nrrd = [
+        {
+            type: "VOLUME",
+            url: '/examples/histology/ileum stack no glitch transferred colour complete-1.nrrd',
+            params: {
+                rgb: true,
+                "piecewise": [
+                    [353.0, 0.1],
+                    [355.0, 0.0]
+                ],
+
+            }
+        }
+    ]
+
+    let histology3 = [
+        ...histology_ileum_tif,
+        {
+            type: "MODEL",
+            url: '/examples/histology/ileum stack no glitch transferred colour complete-1 Segment.stl',
+            params: {
+                color: [0.8, 0.5, 1.0]
+            }
+        }
+    ]
+
+    let selectedResource = $state()
+
+    let resources = {
+        model_stl: [model1],
+        model_ply: [model2],
+        model: [model1, model2],
+        volume_fovS_resS: [volume_fovS_resS],
+        volume_fovS_resL: [volume_fosS_resL],
+        volume_fovL_resS: [volume_fovL_resS],
+        volume_and_model: [model1, model2, volume_fovS_resS],
+        hist_brain: histology_brain,
+        hist_embryo: histology_embryo,
+        hist_ileum_tif_lores: histology_ileum_tif_lores,
+        hist_ileum_tif: histology_ileum_tif,
+        hist_ileum_nrrd: histology_ileum_nrrd,
+        hist_ileum_segment: histology3,
+        err_no_input: [],
+        err_2_volumes: twoVolumes,
+        err_model_does_not_exist: [modelDoesNotExist],
+        err_volume_does_not_exist: [volumeDoesNotExist],
+        err_volume_and_model_does_not_exist: [modelDoesNotExist, volumeDoesNotExist]
+    }
+
 
     let slideResource = {
         type: "WHOLE_SLIDE" as "WHOLE_SLIDE",
@@ -35,40 +169,6 @@
         }
     }
 
-    let resources = [
-,       volumeResource,
-        // {
-        //     type: "VOLUME",
-        //     url: '/examples/20240413.nrrd'
-        // },
-        ...modelResources
-    ]
-
-    let histologyResources = [
-        {
-            type: "VOLUME",
-            url: '/examples/histology/ileum stack no glitch transferred colour complete-1.nrrd',
-            params: {
-                "rgb": true,
-                "color_transfer": [],
-                "piecewise": [
-                    [350.0, 0.1],
-                    [353.0, 0.1],
-                    [355.0, 0.0]
-                ],
-                "shading": false,
-                "level": 127.5,
-                "window": 255
-            }
-        },
-        {
-            type: "MODEL",
-            url: '/examples/histology/ileum stack no glitch transferred colour complete-1 Segment.stl',
-            params: {
-                color: [1.0, 0.0, 1.0]
-            }
-        }
-    ]
 
     let dicomFiles: File[] = $state([])
 
@@ -124,7 +224,16 @@
     <div class="root">
         <div class="m-4">
             {#if status === TabState.Volume}
-                <VolumeViewer resources={[volumeResource]} clickToLoad={true} screenshotCallback={saveScreenshot}/>
+                {#if selectedResource}
+                    <VolumeViewer resources={selectedResource} clickToLoad={false} screenshotCallback={saveScreenshot}/>
+                {:else}
+                    <div class="d-flex flex-wrap gap-2">
+                    {#each Object.keys(resources) as r}
+                        <button class="btn btn-outline-primary" class:btn-outline-danger={r.startsWith('err_')}
+                                onclick={() => selectedResource = resources[r]}>{r}</button>
+                    {/each}
+                    </div>
+                {/if}
             {:else if status === TabState.Model}
                 <VolumeViewer resources={modelResources} clickToLoad={true} screenshotCallback={saveScreenshot}/>
             {:else if status === TabState.Slide}

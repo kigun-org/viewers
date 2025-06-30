@@ -87,6 +87,25 @@
         return actor
     }
 
+    /*
+     * Adapted from vtkVolumeMapper::SpacingAdjustedSampleDistance
+     * https://github.com/Kitware/VTK/blob/master/Rendering/Volume/vtkVolumeMapper.cxx
+     */
+    function calculateSampleDistance(inputSpacing: number[], inputExtent: number[]) {
+        // compute 1/2 the average spacing
+        let dist = (inputSpacing[0] + inputSpacing[1] + inputSpacing[2]) / 6.0;
+        const avgNumVoxels = Math.pow((inputExtent[1] - inputExtent[0])
+            * (inputExtent[3] - inputExtent[2])
+            * (inputExtent[5] - inputExtent[4]),
+            0.333)
+
+        if (avgNumVoxels < 100) {
+            dist *= 0.01 + (1 - 0.01) * avgNumVoxels / 100;
+        }
+
+        return dist * 4
+    }
+
     function createVolume(volume_resource) {
         const mapper = vtkVolumeMapper.newInstance()
         const actor = vtkVolume.newInstance()
@@ -109,7 +128,15 @@
         actor.setMapper(mapper)
         // mapper.setInputConnection(volume_resource.source.getOutputPort(0))
         mapper.setInputData(volume_resource.source)
-        mapper.setSampleDistance(volume_resource.params.sample_distance)
+
+        mapper.setMaximumSamplesPerRay(2000)
+        if (volume_resource.params.sample_distance) {
+            mapper.setSampleDistance(volume_resource.params.sample_distance)
+        } else {
+            mapper.setSampleDistance(
+                calculateSampleDistance(volume_resource.source.getSpacing(), volume_resource.source.getExtent())
+            )
+        }
 
         actor.getProperty().setRGBTransferFunction(0, lookupTable)
         actor.getProperty().setScalarOpacity(0, piecewiseFunction)
