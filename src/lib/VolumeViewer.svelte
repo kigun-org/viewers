@@ -100,11 +100,6 @@
             } else {
                 _volume.params = defaultParams
             }
-
-            if (_volume.params.rgb) {
-                // FIXME: 2D slices don't work for RGB images at the moment (image is distorted)
-                startMaximized = true
-            }
         }
         volume = _volume
 

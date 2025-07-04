@@ -13,6 +13,8 @@
     import ToolbarGlobal from "./ToolbarGlobal.svelte";
     import Window2D from "./Window2D.svelte";
     import Window3D from "./Window3D.svelte";
+    import vtkImageData from "@kitware/vtk.js/Common/DataModel/ImageData.js";
+    import vtkDataArray from "@kitware/vtk.js/Common/Core/DataArray.js";
 
     let window3D = $state()
     let windowAxial = $state()
@@ -38,8 +40,8 @@
 
     let maximized = $state.raw((startMaximized || volume === undefined) ? ViewMode.THREE_D : null)
 
-    /* Only show 2D views if viewing a volume (but not an RGB one) */
-    let show2D = volume && (!volume.params || (volume.params && !volume.params.rgb))
+    /* Only show 2D views if viewing a volume */
+    let show2D = volume !== undefined
 
     /* Show object list if more than one model/volume is loaded */
     let objectListVisible = (models.length > 1) || (volume !== undefined)
@@ -363,11 +365,55 @@
             initialLevel = volume.params.level
 
             initWidgetState(widget)
-            widget.setImage(volume.source)
+
+            // Make a grayscale copy for the 2D windows,
+            // which can't seem to display a color image
+            let ds = volume.source
+            if (volume.params && volume.params.rgb) {
+                const scalars = ds.getPointData().getScalars();
+                const size = scalars.getNumberOfTuples();
+                const rawArray = scalars.getData();
+                const targetTupleSize = 1;
+                const rgba = new Uint8ClampedArray(size * targetTupleSize);
+                for (let i = 0; i < size; i++) {
+                    const offsetSrc = i * 3;
+                    const offsetDst = i * targetTupleSize;
+                    // From ImageJ:
+                    // gray=(r+g+b)/3
+                    // Weighted RGB: gray=0.299red+0.587green+0.114blue
+                    const l =
+                        0.333 * rawArray[offsetSrc + 0] +
+                        0.334 * rawArray[offsetSrc + 1] +
+                        0.333 * rawArray[offsetSrc + 2];
+
+                    rgba[offsetDst + 0] = rawArray[offsetSrc + 0];
+                    rgba[offsetDst + 1] = rawArray[offsetSrc + 1];
+                    rgba[offsetDst + 2] = rawArray[offsetSrc + 2];
+                    rgba[offsetDst + 3] = l;
+                }
+
+                const newScalarWithLuminance = vtkDataArray.newInstance({
+                    name: 'rgba',
+                    values: rgba,
+                    numberOfComponents: targetTupleSize,
+                });
+
+                const imageLuminance = vtkImageData.newInstance({
+                    extent: ds.getExtent(),
+                    origin: ds.getOrigin(),
+                    spacing: ds.getSpacing()
+                })
+
+                // Replace png RGB by RGBA with luminance
+                imageLuminance.getPointData().setScalars(newScalarWithLuminance);
+                ds = imageLuminance
+            }
+            widget.setImage(ds)
+
             widget.setScaleInPixels(scaleInPixels) // On change: viewAttributes.forEach((obj) => { obj.interactor.render() })
 
             viewAttributes.forEach((obj, i) => {
-                obj.reslice.setInputData(volume.source)
+                obj.reslice.setInputData(ds)
                 obj.renderer.addActor(obj.resliceActor)
                 const reslice = obj.reslice
                 const viewType = getViewTypes(i)

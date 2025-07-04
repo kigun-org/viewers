@@ -33,7 +33,8 @@
 
     let volume_fosS_resL = {
         type: "VOLUME",
-        url: '/examples/20240413.nrrd'
+        // url: '/examples/20240413.nrrd'
+        url: '/examples/20250704.nrrd'
     }
 
     let twoVolumes = [
@@ -193,7 +194,7 @@
     <title>Viewers</title>
 </svelte:head>
 
-<!--<Slice {resources} />-->
+<!--<Slice {selectedResource} />-->
 
 <section class="container">
     <h1 class="title mb-4">Viewers</h1>
