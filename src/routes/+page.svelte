@@ -6,10 +6,12 @@
     import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
     import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";
     import VolumeViewer from "$lib/VolumeViewer.svelte";
+    import ModelViewer from "$lib/ModelViewer.svelte";
+    import MapViewer from "$lib/MapViewer.svelte";
 
-    enum TabState {Volume, Model, Slide, DICOM, PDF}
+    enum TabState {Volume, Model, Slide, Map, DICOM, PDF}
 
-    let status: TabState = $state(TabState.Volume)
+    let status: TabState = $state(TabState.Model)
 
     let model1 = {
         type: "MODEL",
@@ -53,6 +55,16 @@
     let volumeDoesNotExist = {
         type: "VOLUME",
         url: 'blabla.nrrd'
+    }
+
+    let astronautModel = {
+        type: "AR_MODEL",
+        url: "/examples/ar_models/Astronaut.glb"
+    }
+
+    let gameModel = {
+        type: "AR_MODEL",
+        url: "/examples/ar_models/ABeautifulGame.glb"
     }
 
     let histology_brain = [
@@ -212,6 +224,10 @@
                 onclick={() => status = TabState.Slide}>
             Slide
         </button>
+        <button class="nav-link" class:active={status === TabState.Map}
+                onclick={() => status = TabState.Map}>
+            Map
+        </button>
         <button class="nav-link" class:active={status === TabState.DICOM}
                 onclick={() => status = TabState.DICOM}>
             DICOM
@@ -236,9 +252,12 @@
                     </div>
                 {/if}
             {:else if status === TabState.Model}
-                <VolumeViewer resources={modelResources} clickToLoad={true} screenshotCallback={saveScreenshot}/>
+                <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} />
+                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} annotationCallback={() => {}} />
             {:else if status === TabState.Slide}
                 <SlideViewer resource={slideResource} onscreenshot={saveScreenshot} />
+            {:else if status === TabState.Map}
+                <MapViewer />
             {:else if status === TabState.DICOM}
                 {#if dicomFiles.length === 0}
                     <input type="file" onchange={e => dicomFiles = e.target.files} multiple webkitdirectory>
