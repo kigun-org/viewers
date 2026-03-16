@@ -30,8 +30,7 @@ Copy the contents of the `dist` directory to your project.
 ## Using the viewer
 
 ```html
-<link rel="stylesheet" href=".../bootstrap/dist/css/bootstrap.min.css"></link>
-<link rel="stylesheet" href=".../bootstrap-icons/font/bootstrap-icons.min.css"></link>
+<link rel="stylesheet" href="viewers.css" />
 
 ...
 

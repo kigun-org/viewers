@@ -5,6 +5,7 @@
     import type {ModelViewerElement} from "@google/model-viewer";
     import type {HotspotConfiguration} from "@google/model-viewer/lib/three-components/Hotspot";
     import {onMount} from "svelte";
+    import Toolbar from "$lib/common/Toolbar.svelte";
 
     let {
         modelURL,
@@ -127,7 +128,7 @@
 </script>
 
 <div class="viewers" style="aspect-ratio: 4 / 3">
-    <div class="k-relative k-h-full k-bg-base-300">
+    <div class="k-relative k-h-full k-bg-base-200">
     <!-- alt="..." -->
     <!-- environment-image="shared-assets/environments/moon_1k.hdr"-->
     <!--    ar-modes="webxr scene-viewer quick-look"-->
@@ -140,65 +141,41 @@
                       ar camera-controls disable-tap shadow-intensity="1">
             <div slot="progress-bar"></div>
         </model-viewer>
-        <div class="k-absolute k-w-full k-top-0 k-p-1 k-flex k-justify-end k-gap-1 k-bg-base-200/70">
-            {#if loading}
-                <span class="k-loading k-loading-spinner k-loading-sm k-me-5 k-text-base-content/50"></span>
-            {/if}
 
+        <Toolbar {loading} onscreenshot={saveScreenshot}>
             {#if showPins}
                 {#if annotationCallback}
-                    <button class="k-btn k-btn-sm k-btn-primary k-btn-square"
+                    <button class="k-btn k-btn-sm k-btn-primary k-btn-square k-me-3"
                             class:k-btn-ghost={!showMenu}
                             onclick={() => showMenu = !showMenu}
                             title="Show menu" aria-label="Show menu">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                             stroke="currentColor" class="k-size-5">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/>
-                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 6h11M9 12h11M9 18h11M5 6v.01M5 12v.01M5 18v.01"/></svg>
                     </button>
                 {/if}
-                <button class="k-btn k-btn-sm k-btn-primary k-btn-square"
-                        class:k-btn-ghost={!showLabels}
+                <button class="k-btn k-btn-sm k-btn-ghost k-btn-square"
                         onclick={() => showLabels = !showLabels}
                         title="Show labels" aria-label="Show labels">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                         stroke="currentColor" class="k-size-5">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z"/>
-                    </svg>
+                    {#if showLabels}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10.52a1 1 0 0 0 .394-.081m1.86-2.137L21 12l-3.7-4.625A1 1 0 0 0 16.52 7H11M3 3l18 18"/></svg>
+                    {:else}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.52 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10.52a1 1 0 0 0 .78-.375L21 12l-3.7-4.625A1 1 0 0 0 16.52 7"/></svg>
+                    {/if}
                 </button>
             {/if}
-            <button class="k-btn k-btn-sm k-btn-primary k-btn-square"
+            <button class="k-btn k-btn-sm k-btn-ghost k-btn-square"
                     class:k-btn-ghost={!showPins}
                     onclick={() => showPins = !showPins}
                     title="Show pins" aria-label="Show pins">
-                <svg class="k-size-5" fill="none" stroke="currentColor" stroke-width="1.5"
-                     viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"/>
-                </svg>
+                {#if showPins}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9.442 9.432a3 3 0 0 0 4.113 4.134M15 11a3 3 0 0 0-3-3"/><path d="M17.152 17.162L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 0 1-.476-10.794m2.18-1.82a8.003 8.003 0 0 1 10.91 10.912M3 3l18 18"/></g></svg>
+                {:else}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/><path d="M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0"/></g></svg>
+                {/if}
             </button>
-            {#if screenshotCallback}
-                <button class="k-btn k-btn-sm k-btn-primary k-btn-square k-ms-2" title="Screenshot" aria-label="Screenshot"
-                        onclick={saveScreenshot}>
-                    <svg class="k-size-5" fill="none" stroke="currentColor" stroke-width="1.5"
-                         viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"/>
-                        <path d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"/>
-                    </svg>
-                </button>
-            {/if}
-        </div>
+        </Toolbar>
+
         {#if annotationCallback && showMenu && showPins}
-            <div class="k-absolute k-w-64 k-top-12 k-right-2 k-p-2 k-flex k-flex-col k-gap-1 k-bg-base-200/70">
+            <div class="k-absolute k-w-64 k-top-12 k-right-2 k-p-2 k-flex k-flex-col k-gap-1 k-bg-base-100/50">
                 {#each hotspots as hotspot, index}
                     <div class="k-flex k-items-center k-justify-between k-gap-2">
                         {#if hotspot.label?.length > 0}
@@ -214,20 +191,12 @@
                             <button class="k-btn k-btn-sm k-btn-square k-btn-soft k-btn-primary"
                                     title="Edit annotation" aria-label="Edit annotation"
                                     onclick={() => editHotspot(index)}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                     stroke="currentColor" class="k-size-4">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                          d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/>
-                                </svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zm9.5-13.5l4 4"/></svg>
                             </button>
                             <button class="k-btn k-btn-sm k-btn-square k-btn-soft k-btn-error"
                                     title="Delete annotation" aria-label="Delete annotation"
                                     onclick={() => deleteHotspot(index)}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                     stroke="currentColor" class="k-size-4">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                          d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
-                                </svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>
                             </button>
                         </div>
                     </div>
@@ -241,10 +210,7 @@
                         class:k-btn-primary={!editing}
                         class:k-btn-secondary={editing}
                         onclick={() => editing = !editing}>
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                         stroke="currentColor" class="k-size-5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                    </svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/><path d="M12.794 21.322a2 2 0 0 1-2.207-.422l-4.244-4.243a8 8 0 1 1 13.59-4.616M16 19h6m-3-3v6"/></g></svg>
                     Add pin
                 </button>
             </div>
