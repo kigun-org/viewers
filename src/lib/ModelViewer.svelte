@@ -145,14 +145,14 @@
         <Toolbar {loading} onscreenshot={saveScreenshot}>
             {#if showPins}
                 {#if annotationCallback}
-                    <button class="k-btn k-btn-sm k-btn-primary k-btn-square k-me-3"
-                            class:k-btn-ghost={!showMenu}
+                    <button class="k-btn k-btn-sm k-btn-square k-me-3"
+                            class:k-btn-active={showMenu}
                             onclick={() => showMenu = !showMenu}
                             title="Show menu" aria-label="Show menu">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 6h11M9 12h11M9 18h11M5 6v.01M5 12v.01M5 18v.01"/></svg>
                     </button>
                 {/if}
-                <button class="k-btn k-btn-sm k-btn-ghost k-btn-square"
+                <button class="k-btn k-btn-sm k-btn-square"
                         onclick={() => showLabels = !showLabels}
                         title="Show labels" aria-label="Show labels">
                     {#if showLabels}
@@ -162,8 +162,7 @@
                     {/if}
                 </button>
             {/if}
-            <button class="k-btn k-btn-sm k-btn-ghost k-btn-square"
-                    class:k-btn-ghost={!showPins}
+            <button class="k-btn k-btn-sm k-btn-square"
                     onclick={() => showPins = !showPins}
                     title="Show pins" aria-label="Show pins">
                 {#if showPins}
@@ -178,37 +177,33 @@
             <div class="k-absolute k-w-64 k-top-12 k-right-2 k-p-2 k-flex k-flex-col k-gap-1 k-bg-base-100/50">
                 {#each hotspots as hotspot, index}
                     <div class="k-flex k-items-center k-justify-between k-gap-2">
-                        {#if hotspot.label?.length > 0}
-                            <div class="k-truncate">
+                        <div class="k-text-base-content k-truncate k-flex-grow">
+                            {#if hotspot.label?.length > 0}
                                 {hotspot.label}
-                            </div>
-                        {:else}
-                            <div class="k-text-base-content/60">
-                                &lt;no name&gt;
-                            </div>
-                        {/if}
-                        <div class="k-flex k-gap-1">
-                            <button class="k-btn k-btn-sm k-btn-square k-btn-soft k-btn-primary"
-                                    title="Edit annotation" aria-label="Edit annotation"
-                                    onclick={() => editHotspot(index)}>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zm9.5-13.5l4 4"/></svg>
-                            </button>
-                            <button class="k-btn k-btn-sm k-btn-square k-btn-soft k-btn-error"
-                                    title="Delete annotation" aria-label="Delete annotation"
-                                    onclick={() => deleteHotspot(index)}>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>
-                            </button>
+                            {:else}
+                                <span class="k-text-base-content/60">&lt;no name&gt;</span>
+                            {/if}
                         </div>
+                        <button class="k-btn k-btn-sm k-btn-square k-btn-outline"
+                                title="Edit annotation" aria-label="Edit annotation"
+                                onclick={() => editHotspot(index)}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zm9.5-13.5l4 4"/></svg>
+                        </button>
+                        <button class="k-btn k-btn-sm k-btn-square k-btn-outline k-btn-error"
+                                title="Delete annotation" aria-label="Delete annotation"
+                                onclick={() => deleteHotspot(index)}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>
+                        </button>
                     </div>
                 {:else}
-                    <div class="k-text-center k-text-base-content/60">
+                    <div class="k-text-center k-text-base-content/60 py-1">
                         No annotations
                     </div>
                 {/each}
 
                 <button class="k-btn k-btn-sm k-btn-square k-w-full k-mt-2"
-                        class:k-btn-primary={!editing}
-                        class:k-btn-secondary={editing}
+                        class:k-btn-neutral={!editing}
+                        class:k-btn-accent={editing}
                         onclick={() => editing = !editing}>
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/><path d="M12.794 21.322a2 2 0 0 1-2.207-.422l-4.244-4.243a8 8 0 1 1 13.59-4.616M16 19h6m-3-3v6"/></g></svg>
                     Add pin
@@ -229,12 +224,13 @@
             height: 16px;
             border-radius: 8px;
             border: none;
-            background-color: var(--color-primary);
+            background-color: oklch(var(--a));
             box-sizing: border-box;
             pointer-events: none;
 
             :global(.k-annotation) {
-                background-color: var(--color-base-300);
+                background-color: oklch(var(--b1) / 0.9);
+                color: oklch(var(--bc));
                 position: absolute;
                 transform: translate(10px, 10px);
                 border-radius: 10px;

@@ -252,8 +252,8 @@
                     </div>
                 {/if}
             {:else if status === TabState.Model}
-                <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} />
-                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} annotationCallback={() => {}} />
+                <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} annotationCallback={() => {}} />
+<!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} annotationCallback={() => {}} />-->
             {:else if status === TabState.Slide}
                 <SlideViewer resource={slideResource} onscreenshot={saveScreenshot} />
             {:else if status === TabState.Map}
