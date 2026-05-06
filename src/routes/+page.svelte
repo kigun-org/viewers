@@ -8,6 +8,7 @@
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import ModelViewer from "$lib/ModelViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
+    import type {HotspotConfiguration} from "@google/model-viewer/lib/three-components/Hotspot";
 
     enum TabState {Volume, Model, Slide, Map, DICOM, PDF}
 
@@ -200,6 +201,20 @@
     function onUploadPDF(files: File[], progressCallback) {
         console.log(files)
     }
+
+    const baseURL = '/extra'
+    const hotspots = [
+        {
+            label: "1234",
+            name: "hotspot-3bdd52",
+            normal: "0.3864358214576063m -0.09021018211493947m 0.9178940455941387m",
+            position: "0.08937780721139463m 1.0173215524846315m 0.2914257067588304m"
+        }
+    ]
+    const demoCallback = (hotspots: HotspotConfiguration[]) => new Promise(resolve => {
+        console.log('saving', hotspots)
+        resolve(hotspots)
+    })
 </script>
 
 <svelte:head>
@@ -252,8 +267,8 @@
                     </div>
                 {/if}
             {:else if status === TabState.Model}
-                <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} annotationCallback={() => {}} />
-<!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} annotationCallback={() => {}} />-->
+                <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotations={hotspots} annotationCallback={demoCallback} />
+<!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} />-->
             {:else if status === TabState.Slide}
                 <SlideViewer resource={slideResource} onscreenshot={saveScreenshot} />
             {:else if status === TabState.Map}
