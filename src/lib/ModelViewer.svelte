@@ -9,12 +9,14 @@
 
     let {
         modelURL,
+        posterURL = null,
         annotations = [],
         baseURL = '',
         screenshotCallback = null,
         annotationCallback = null,
     }: {
         modelURL: string,
+        posterURL: string,
         annotations?: HotspotConfiguration[],
         baseURL: string,
         screenshotCallback?: null | ((blob: Blob) => void),
@@ -146,6 +148,7 @@
                       camera-controls disable-tap
                       shadow-intensity="1"
                       src={modelURL}
+                      poster={posterURL}
                       tone-mapping="neutral">
             <div slot="progress-bar"></div>
         </model-viewer>
