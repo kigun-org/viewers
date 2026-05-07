@@ -51,10 +51,10 @@
 		"@google/model-viewer": "^4.2.0",
 		"@itk-wasm/dicom": "^7.6.4",
 		"@itk-wasm/image-io": "^1.6.1",
-		"@kitware/vtk.js": "^35.3.2",
-		"@types/openseadragon": "^4.1.0",
-		"itk-wasm": "^1.0.0-b.196",
+		"@kitware/vtk.js": "^35.14.3",
+		"itk-wasm": "^1.0.0-b.197",
 		"maplibre-gl": "^5.6.1",
+		"@types/openseadragon": "^4.1.0",
 		"openseadragon": "^5.0.1",
 		"pdfjs-dist": "^5.3.31"
 	}
