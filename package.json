@@ -53,9 +53,9 @@
 		"@itk-wasm/image-io": "^1.6.1",
 		"@kitware/vtk.js": "^35.14.3",
 		"itk-wasm": "^1.0.0-b.197",
-		"maplibre-gl": "^5.6.1",
-		"@types/openseadragon": "^4.1.0",
-		"openseadragon": "^5.0.1",
-		"pdfjs-dist": "^5.3.31"
+		"maplibre-gl": "^5.24.0",
+		"@types/openseadragon": "^5.0.2",
+		"openseadragon": "^6.0.2",
+		"pdfjs-dist": "^5.7.284"
 	}
 }
