@@ -298,8 +298,16 @@
 <div>
     <h2>Test section</h2>
 
+    <div class="card bg-red-100">
+        <div class="card-body">1. Card</div>
+    </div>
+
     <div class="k-card k-bg-red-100">
         <div class="k-card-body">1. Card</div>
+    </div>
+
+    <div class="k:card k:bg-red-100">
+        <div class="k:card-body">1. Card</div>
     </div>
 
     <div class="bg-indigo-200 p-6">
@@ -307,6 +315,10 @@
     </div>
 
     <div class="k-bg-indigo-200 k-p-6">
+        Background color?
+    </div>
+
+    <div class="k:bg-indigo-200 k:p-6">
         Background color?
     </div>
 </div>
