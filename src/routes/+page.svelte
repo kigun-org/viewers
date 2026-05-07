@@ -1,7 +1,4 @@
 <script lang="ts">
-    import 'bootstrap/dist/css/bootstrap.min.css';
-    import '@fontsource/source-sans-pro';
-
     import SlideViewer from "$lib/SlideViewer.svelte";
     import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
     import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";

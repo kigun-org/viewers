@@ -53,8 +53,6 @@
 		"@itk-wasm/image-io": "^1.6.1",
 		"@kitware/vtk.js": "^35.3.2",
 		"@types/openseadragon": "^4.1.0",
-		"bootstrap": "^5.3.8",
-		"bootstrap-icons": "^1.13.1",
 		"itk-wasm": "^1.0.0-b.196",
 		"maplibre-gl": "^5.6.1",
 		"openseadragon": "^5.0.1",
