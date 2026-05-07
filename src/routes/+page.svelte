@@ -295,6 +295,22 @@
 </section>
 {/if}
 
+<div>
+    <h2>Test section</h2>
+
+    <div class="k-card k-bg-red-100">
+        <div class="k-card-body">1. Card</div>
+    </div>
+
+    <div class="bg-indigo-200 p-6">
+        Background color?
+    </div>
+
+    <div class="k-bg-indigo-200 k-p-6">
+        Background color?
+    </div>
+</div>
+
 <style>
     :root {
         --bs-body-font-family: "Source Sans Pro", sans-serif;
