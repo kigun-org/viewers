@@ -60,8 +60,10 @@
 
 <div bind:this={viewerElement} style="min-height: 200px; aspect-ratio: 4 / 3; background-color: #1a1a1a"></div>
 <Toolbar bind:this={toolbarComponent} {loading}
-         onfittowindow={() => {}} onscreenshot={saveScreenshot}
-         onzoomin={() => {}} onzoomout={() => {}}/>
+         onfittowindow={() => {}}
+         onscreenshot={onscreenshot ? saveScreenshot : undefined}
+         onzoomin={() => {}}
+         onzoomout={() => {}}/>
 
 <style>
     :global(.openseadragon-container .navigator) {

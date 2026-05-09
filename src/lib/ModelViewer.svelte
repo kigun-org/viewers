@@ -9,18 +9,18 @@
 
     let {
         modelURL,
-        posterURL = null,
+        posterURL,
         annotations = [],
         baseURL = '',
-        screenshotCallback = null,
-        annotationCallback = null,
+        screenshotCallback,
+        annotationCallback,
     }: {
         modelURL: string,
-        posterURL: string,
+        posterURL?: string,
         annotations?: HotspotConfiguration[],
         baseURL: string,
-        screenshotCallback?: null | ((blob: Blob) => void),
-        annotationCallback?: null | ((annotations: HotspotConfiguration[]) => Promise<void>),
+        screenshotCallback?: ((blob: Blob) => void),
+        annotationCallback?: ((annotations: HotspotConfiguration[]) => Promise<void>),
     } = $props();
 
     let hotspots: HotspotConfiguration[] = $state(annotations ? annotations : []);
@@ -153,7 +153,7 @@
             <div slot="progress-bar"></div>
         </model-viewer>
 
-        <Toolbar {loading} onscreenshot={saveScreenshot}>
+        <Toolbar {loading} onscreenshot={screenshotCallback ? saveScreenshot : undefined}>
             {#if showPins}
                 {#if annotationCallback}
                     <button class="k-btn k-btn-sm k-btn-square k-me-3"

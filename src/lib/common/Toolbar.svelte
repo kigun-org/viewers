@@ -1,5 +1,7 @@
 <script lang="ts">
-    let {transparent = false, loading = false,
+    let {
+        transparent = false,
+        loading = false,
         onresetwl,
         onzoomin,
         onzoomout,
@@ -8,32 +10,39 @@
         onscreenshot,
         children
     }:
-    {
-        transparent?: boolean,
-        loading?: boolean,
-        onresetwl?: () => void,
-        onzoomin?: () => void,
-        onzoomout?: () => void,
-        onfittowindow?: () => void,
-        ontogglemenu?: () => void,
-        onscreenshot?: () => void,
-        children?: any
-    } = $props()
+        {
+            transparent?: boolean,
+            loading?: boolean,
+            onresetwl?: () => void,
+            onzoomin?: () => void,
+            onzoomout?: () => void,
+            onfittowindow?: () => void,
+            ontogglemenu?: () => void,
+            onscreenshot?: () => void,
+            children?: any
+        } = $props()
 
     let zoomInButton: HTMLButtonElement | undefined = $state()
     let zoomOutButton: HTMLButtonElement | undefined = $state()
     let fitToWindowButton: HTMLButtonElement | undefined = $state()
 
-    export function getZoomInButton() { return zoomInButton }
+    export function getZoomInButton() {
+        return zoomInButton
+    }
 
-    export function getZoomOutButton() { return zoomOutButton }
+    export function getZoomOutButton() {
+        return zoomOutButton
+    }
 
-    export function getFitToWindowButton() { return fitToWindowButton }
+    export function getFitToWindowButton() {
+        return fitToWindowButton
+    }
 </script>
 
 <div class="viewer_toolbar k-bg-base-100/50" class:is-transparent={transparent}>
     <div class="k-flex k-px-2 k-py-1 k-gap-2">
-        <span class="k-loading k-loading-spinner k-loading-sm k-me-6 k-text-base-content/50" class:invisible={!loading} role="status"></span>
+        <span class="k-loading k-loading-spinner k-loading-sm k-me-6 k-text-base-content/50"
+              class:k-invisible={!loading} role="status"></span>
 
         <div class="k-contents">
             {@render children?.()}
@@ -53,7 +62,10 @@
             <button class="k-btn k-btn-square k-btn-sm"
                     title="Zoom in" aria-label="Zoom in"
                     bind:this={zoomInButton} onclick={onzoomin}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0m4 0h6m-3-3v6m11 8l-6-6"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                    <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                          stroke-width="2" d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0m4 0h6m-3-3v6m11 8l-6-6"/>
+                </svg>
             </button>
         {/if}
 
@@ -61,7 +73,10 @@
             <button class="k-btn k-btn-square k-btn-sm"
                     title="Zoom out" aria-label="Zoom out"
                     bind:this={zoomOutButton} onclick={onzoomout}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0m4 0h6m8 11l-6-6"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                    <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                          stroke-width="2" d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0m4 0h6m8 11l-6-6"/>
+                </svg>
             </button>
         {/if}
 
@@ -69,7 +84,11 @@
             <button class="k-btn k-btn-square k-btn-sm"
                     title="Fit to window" aria-label="Fit to window"
                     bind:this={fitToWindowButton} onclick={onfittowindow}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 4h2a2 2 0 0 1 2 2v2m0 8v2a2 2 0 0 1-2 2h-2m-8 0H6a2 2 0 0 1-2-2v-2m0-8V6a2 2 0 0 1 2-2h2"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                    <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M16 4h2a2 2 0 0 1 2 2v2m0 8v2a2 2 0 0 1-2 2h-2m-8 0H6a2 2 0 0 1-2-2v-2m0-8V6a2 2 0 0 1 2-2h2"/>
+                </svg>
             </button>
         {/if}
 
@@ -93,7 +112,13 @@
             <button class="k-btn k-btn-square k-btn-sm k-btn-primary k-ms-3"
                     title="Save screenshot" aria-label="Save screenshot"
                     onclick={onscreenshot}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/></g></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                       stroke-width="2">
+                        <path d="M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2"/>
+                        <path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/>
+                    </g>
+                </svg>
             </button>
         {/if}
     </div>
