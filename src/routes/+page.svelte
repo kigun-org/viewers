@@ -9,7 +9,7 @@
 
     enum TabState {Volume, Model, Slide, Map, DICOM, PDF}
 
-    let status: TabState = $state(TabState.Model)
+    let status: TabState = $state(TabState.Slide)
 
     let model1 = {
         type: "MODEL",
@@ -172,14 +172,53 @@
     }
 
 
-    let slideResource = {
-        type: "WHOLE_SLIDE" as "WHOLE_SLIDE",
-        url: '/examples/demo.dzi',
+    let histologyResource: SlideResource = {
+        type: "WHOLE_SLIDE",
+        url: '/examples/dzi/histology.dzi',
         params: {
-            mpp: 0.22044397416396622
+            mpp: 0.22044397416396622,
+            annotations: [
+                {
+                    id: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+                    bodies: [
+                        {
+                            id: '5883e985-5b62-412b-b114-471b8b77c48d',
+                            annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+                            purpose: 'commenting',
+                            value: 'This is an interesting area!',
+                            creator: {
+                                id: 'aboutgeo',
+                                name: 'Rainer'
+                            },
+                            created: new Date('2023-08-23T10:30:00Z')
+                        }
+                    ],
+                    target: {
+                        annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+                        selector: {
+                            type: 'RECTANGLE',
+                            geometry: {
+                                x: 1,
+                                y: 1,
+                                w: 500,
+                                h: 500
+                            }
+                        },
+                        creator: {
+                            id: 'aboutgeo',
+                            name: 'Rainer'
+                        },
+                        created: new Date('2023-08-23T10:30:00Z')
+                    }
+                }
+            ]
         }
     }
 
+    let artResource: SlideResource = {
+        type: "WHOLE_SLIDE",
+        url: '/examples/dzi/woman_with_a_parasol_-_madame_monet_and_her_son_1983.1.29.dzi'
+    }
 
     let dicomFiles: File[] = $state([])
 
@@ -267,7 +306,8 @@
                 <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotations={hotspots} annotationCallback={demoCallback} />
 <!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} />-->
             {:else if status === TabState.Slide}
-                <SlideViewer resource={slideResource} onscreenshot={saveScreenshot} />
+                <SlideViewer resource={histologyResource} onscreenshot={saveScreenshot} />
+<!--                <SlideViewer resource={artResource} onscreenshot={saveScreenshot} />-->
             {:else if status === TabState.Map}
                 <MapViewer />
             {:else if status === TabState.DICOM}

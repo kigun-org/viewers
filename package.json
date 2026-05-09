@@ -47,14 +47,15 @@
 	"types": "./dist/index.d.ts",
 	"type": "module",
 	"dependencies": {
+		"@annotorious/openseadragon": "^3.8.2",
 		"@fontsource/source-sans-pro": "^5.2.5",
 		"@google/model-viewer": "^4.2.0",
 		"@itk-wasm/dicom": "^7.6.4",
 		"@itk-wasm/image-io": "^1.6.1",
-		"@kitware/vtk.js": "^35.14.3",
+		"@kitware/vtk.js": "^35.14.4",
+		"@types/openseadragon": "^5.0.2",
 		"itk-wasm": "^1.0.0-b.197",
 		"maplibre-gl": "^5.24.0",
-		"@types/openseadragon": "^5.0.2",
 		"openseadragon": "^6.0.2",
 		"pdfjs-dist": "^5.7.284"
 	}
