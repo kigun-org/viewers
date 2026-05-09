@@ -32,28 +32,33 @@ export default defineConfig({
             targets: [
                 {
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-read-*.{js,wasm,wasm.zst}',
-                    dest: 'pipelines'
+                    dest: 'pipelines',
+                    rename: { stripBase: 5 }
                 },
                 {
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/tiff-read-*.{js,wasm,wasm.zst}',
-                    dest: 'pipelines'
+                    dest: 'pipelines',
+                    rename: { stripBase: 5 }
                 },
                 {
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-write-*.{js,wasm,wasm.zst}',
-                    dest: 'pipelines'
+                    dest: 'pipelines',
+                    rename: { stripBase: 5 }
                 },
                 {
                     src: 'node_modules/@itk-wasm/dicom/dist/pipelines/read-dicom-tags.{js,wasm,wasm.zst}',
-                    dest: 'pipelines'
+                    dest: 'pipelines',
+                    rename: { stripBase: 5 }
                 },
                 {
                     src: 'node_modules/@itk-wasm/dicom/dist/pipelines/read-image-dicom-*.{js,wasm,wasm.zst}',
-                    dest: 'pipelines'
+                    dest: 'pipelines',
+                    rename: { stripBase: 5 }
                 },
-
                 {
-                    src: 'static/extra/*',
-                    dest: 'extra'
+                    src: 'static/extra/**',
+                    dest: 'extra',
+                    rename: { stripBase: 2 }
                 }
             ],
         }),
