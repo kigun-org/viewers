@@ -5,7 +5,6 @@
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import ModelViewer from "$lib/ModelViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
-    import type {HotspotConfiguration} from "@google/model-viewer/lib/three-components/Hotspot";
 
     enum TabState {Volume, Model, Slide, Map, DICOM, PDF}
 
@@ -217,7 +216,67 @@
 
     let artResource: SlideResource = {
         type: "WHOLE_SLIDE",
-        url: '/examples/dzi/woman_with_a_parasol_-_madame_monet_and_her_son_1983.1.29.dzi'
+        url: '/examples/dzi/woman_with_a_parasol_-_madame_monet_and_her_son_1983.1.29.dzi',
+        params: {
+            annotations: [
+                {
+                    "id": "361bc029-f309-4718-bfdb-985e688dcfb9",
+                    "bodies": [],
+                    "target": {
+                        "annotation": "361bc029-f309-4718-bfdb-985e688dcfb9",
+                        "selector": {
+                            "type": "RECTANGLE",
+                            "geometry": {
+                                "bounds": {
+                                    "minX": 1813.271887159533,
+                                    "minY": 654.3771887159534,
+                                    "maxX": 2070.2679961089493,
+                                    "maxY": 933.287694552529
+                                },
+                                "rot": 0,
+                                "x": 1813.271887159533,
+                                "y": 654.3771887159534,
+                                "w": 256.99610894941634,
+                                "h": 278.9105058365757
+                            }
+                        },
+                        "creator": {
+                            "isGuest": true,
+                            "id": "3YM_Jpfd2YYhBst6GMTO"
+                        },
+                        "created": "2026-05-11T03:05:20.813Z"
+                    }
+                },
+                {
+                    "id": "81dcca6c-26e3-4746-ac7e-e58b919e232b",
+                    "bodies": [],
+                    "target": {
+                        "annotation": "81dcca6c-26e3-4746-ac7e-e58b919e232b",
+                        "selector": {
+                            "type": "RECTANGLE",
+                            "geometry": {
+                                "bounds": {
+                                    "minX": 809.1940661478599,
+                                    "minY": 2256.120379377432,
+                                    "maxX": 992.478112840467,
+                                    "maxY": 2407.528939688716
+                                },
+                                "rot": 0,
+                                "x": 809.1940661478599,
+                                "y": 2256.120379377432,
+                                "w": 183.28404669260715,
+                                "h": 151.40856031128396
+                            }
+                        },
+                        "creator": {
+                            "isGuest": true,
+                            "id": "3YM_Jpfd2YYhBst6GMTO"
+                        },
+                        "created": "2026-05-11T03:05:25.485Z"
+                    }
+                }
+            ]
+        }
     }
 
     let dicomFiles: File[] = $state([])
