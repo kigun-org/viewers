@@ -12,19 +12,19 @@
         annotations = [],
         baseURL = '',
         screenshotCallback,
-        annotationCallback,
+        annotationCallback
     }: {
         modelURL: string,
         posterURL?: string,
         annotations?: {}[],
         baseURL: string,
         screenshotCallback?: ((blob: Blob) => void),
-        annotationCallback?: ((annotations: {}[]) => Promise<void>),
+        annotationCallback?: ((annotations: {}[]) => Promise<void>)
     } = $props();
 
-    let annotationsList = $state(annotations)
-
     let viewer: ModelViewerElement;
+
+    let annotationsList = $state(annotations);
 
     let showPins = $state(annotationsList.length > 0 || !!annotationCallback);
 

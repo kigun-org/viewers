@@ -270,9 +270,10 @@
             }
         }
     ]
-    const demoCallback = (hotspots: HotspotConfiguration[]) => new Promise(resolve => {
+    const demoCallback = (hotspots: []) => new Promise(resolve => {
         console.log('saving', hotspots)
-        resolve(hotspots)
+        setTimeout(() => { resolve(hotspots) }, 1000)
+
     })
 </script>
 
@@ -330,8 +331,9 @@
 <!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotationCallback={demoCallback} />-->
                 <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotations={modelAnnotations} annotationCallback={demoCallback} />
             {:else if status === TabState.Slide}
-                <SlideViewer resource={histologyResource} onscreenshot={saveScreenshot} />
-<!--                <SlideViewer resource={artResource} onscreenshot={saveScreenshot} />-->
+<!--                <SlideViewer resource={histologyResource} screenshotCallback={saveScreenshot} />-->
+<!--                <SlideViewer resource={artResource} screenshotCallback={saveScreenshot} />-->
+                <SlideViewer resource={artResource} onscreenshot={saveScreenshot} annotationCallback={demoCallback} />
             {:else if status === TabState.Map}
                 <MapViewer />
             {:else if status === TabState.DICOM}

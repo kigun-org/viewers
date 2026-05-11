@@ -4,9 +4,14 @@
     import ViewerComponent from "./slide/ViewerComponent.svelte";
     import {onMount} from "svelte";
 
-    let {resource, onscreenshot}: {
-        resource: SlideResource
-        onscreenshot?: (image: Blob) => void
+    let {
+        resource,
+        onscreenshot,
+        annotationCallback
+    }: {
+        resource: SlideResource,
+        onscreenshot?: (image: Blob) => void,
+        annotationCallback: ((annotations: {}[]) => Promise<void>),
     } = $props()
 
     let wrapper: HTMLElement
@@ -30,7 +35,8 @@
             <ViewerComponent url={resource.url}
                              mpp={resource.params?.mpp}
                              annotations={resource.params?.annotations}
-                             {onscreenshot}/>
+                             annotationCallback={annotationCallback}
+                             screenshotCallback={onscreenshot} />
         {/if}
     </div>
 </div>
