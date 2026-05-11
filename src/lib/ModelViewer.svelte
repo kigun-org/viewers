@@ -3,7 +3,6 @@
 
     import '@google/model-viewer';
     import type {ModelViewerElement} from "@google/model-viewer";
-    import type {HotspotConfiguration} from "@google/model-viewer/lib/three-components/Hotspot";
     import {onMount} from "svelte";
     import Toolbar from "$lib/common/Toolbar.svelte";
 
@@ -17,17 +16,17 @@
     }: {
         modelURL: string,
         posterURL?: string,
-        annotations?: HotspotConfiguration[],
+        annotations?: {}[],
         baseURL: string,
         screenshotCallback?: ((blob: Blob) => void),
-        annotationCallback?: ((annotations: HotspotConfiguration[]) => Promise<void>),
+        annotationCallback?: ((annotations: {}[]) => Promise<void>),
     } = $props();
 
-    let hotspots: HotspotConfiguration[] = $state(annotations ? annotations : []);
+    let annotationsList = $state(annotations)
 
     let viewer: ModelViewerElement;
 
-    let showPins = $state(true);
+    let showPins = $state(annotationsList.length > 0 || !!annotationCallback);
 
     let showLabels = $state(true);
 
@@ -46,19 +45,19 @@
             }
         }
 
-        if (showPins && hotspots && hotspots.length > 0) {
-            for (const hotspot of hotspots) {
+        if (showPins && annotationsList && annotationsList.length > 0) {
+            for (const a of annotationsList) {
                 const button = document.createElement('button');
                 button.className = 'k-hotspot'
-                button.slot = `hotspot-${hotspot.name}`
+                button.slot = `hotspot-${a.id.substring(0, 8)}`
                 button.dataset.visibilityAttribute = 'visible'
-                button.dataset.normal = hotspot.normal
-                button.dataset.position = hotspot.position
+                button.dataset.normal = a.target.selector.normal
+                button.dataset.position = a.target.selector.position
 
-                if (showLabels && hotspot.label && !editing) {
+                if (showLabels && a.bodies[0]?.value && !editing) {
                     const label = document.createElement('div');
                     label.className = 'k-annotation'
-                    label.innerText = hotspot.label
+                    label.innerText = a.bodies[0].value
                     button.appendChild(label)
                 }
 
@@ -75,37 +74,34 @@
         }
     }
 
-    function updateAnnotations(hotspots: HotspotConfiguration[]) {
+    function updateAnnotations() {
         if (annotationCallback) {
             loading = true;
 
-            annotationCallback(hotspots).then((updatedHotspots) => {
+            annotationCallback(annotationsList).then((updatedAnnotations) => {
                 loading = false;
             })
         }
     }
 
-    function addAnnotation(hotspot: HotspotConfiguration) {
-        hotspots.push(hotspot)
-
-        updateAnnotations(hotspots)
+    function addAnnotation(annotation) {
+        annotationsList.push(annotation)
+        updateAnnotations(annotationsList)
     }
 
     function editAnnotation(index: number) {
-        const label = prompt("Please enter annotation name", hotspots[index].label);
+        const label = prompt("Please enter annotation name", annotationsList[index].bodies[0].value);
 
         if (label !== null) {
-            hotspots[index].label = label
-
-            updateAnnotations(hotspots)
+            annotationsList[index].bodies[0].value = label
+            updateAnnotations(annotationsList)
         }
     }
 
     function deleteAnnotation(index: number) {
         if (confirm("Are you sure you want to delete the annotation?")) {
-            hotspots.splice(index, 1)
-
-            updateAnnotations(hotspots)
+            annotationsList.splice(index, 1)
+            updateAnnotations(annotationsList)
         }
     }
 
@@ -122,11 +118,25 @@
                 const label = prompt("Please enter annotation name", "")
 
                 if (label !== null) {
+                    const annotationID = crypto.randomUUID()
+
                     addAnnotation({
-                        name: `hotspot-${crypto.randomUUID().substring(0, 6)}`,
-                        normal: model.normal.toString(),
-                        position: model.position.toString(),
-                        label: label
+                        id: annotationID,
+                        bodies: [
+                            {
+                                id: crypto.randomUUID(),
+                                annotation: annotationID,
+                                purpose: 'identifying',
+                                value: label
+                            }
+                        ],
+                        target: {
+                            annotation: annotationID,
+                            selector: {
+                                normal: model.normal.toString(),
+                                position: model.position.toString(),
+                            }
+                        }
                     })
                 }
                 editing = false;
@@ -167,56 +177,61 @@
                         </svg>
                     </button>
                 {/if}
-                <button class="k-btn k-btn-sm k-btn-square"
-                        onclick={() => showLabels = !showLabels}
-                        title="Show labels" aria-label="Show labels"
-                        disabled={loading}>
-                    {#if showLabels}
+                {#if annotationsList.length > 0}
+                    <button class="k-btn k-btn-sm k-btn-square"
+                            onclick={() => showLabels = !showLabels}
+                            aria-label={showLabels ? "Hide labels" : "Show labels"}
+                            title={showLabels ? "Hide labels" : "Show labels"}
+                            disabled={loading}>
+                        {#if showLabels}
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                                <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                      stroke-width="2"
+                                      d="M7 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10.52a1 1 0 0 0 .394-.081m1.86-2.137L21 12l-3.7-4.625A1 1 0 0 0 16.52 7H11M3 3l18 18"/>
+                            </svg>
+                        {:else}
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                                <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                      stroke-width="2"
+                                      d="M16.52 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10.52a1 1 0 0 0 .78-.375L21 12l-3.7-4.625A1 1 0 0 0 16.52 7"/>
+                            </svg>
+                        {/if}
+                    </button>
+                {/if}
+            {/if}
+            {#if annotationsList.length > 0}
+                <button aria-label={showPins? "Hide pins" : "Show pins"}
+                        title={showPins? "Hide pins" : "Show pins"}
+                        class="k-btn k-btn-sm k-btn-square"
+                        disabled={loading} onclick={() => showPins = !showPins}>
+                    {#if showPins}
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-                            <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M7 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10.52a1 1 0 0 0 .394-.081m1.86-2.137L21 12l-3.7-4.625A1 1 0 0 0 16.52 7H11M3 3l18 18"/>
+                            <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                               stroke-width="2">
+                                <path d="M9.442 9.432a3 3 0 0 0 4.113 4.134M15 11a3 3 0 0 0-3-3"/>
+                                <path d="M17.152 17.162L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 0 1-.476-10.794m2.18-1.82a8.003 8.003 0 0 1 10.91 10.912M3 3l18 18"/>
+                            </g>
                         </svg>
                     {:else}
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-                            <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M16.52 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10.52a1 1 0 0 0 .78-.375L21 12l-3.7-4.625A1 1 0 0 0 16.52 7"/>
+                            <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                               stroke-width="2">
+                                <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/>
+                                <path d="M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0"/>
+                            </g>
                         </svg>
                     {/if}
                 </button>
             {/if}
-            <button aria-label="Show pins"
-                    class="k-btn k-btn-sm k-btn-square"
-                    disabled={loading} onclick={() => showPins = !showPins}
-                    title="Show pins">
-                {#if showPins}
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-                        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
-                           stroke-width="2">
-                            <path d="M9.442 9.432a3 3 0 0 0 4.113 4.134M15 11a3 3 0 0 0-3-3"/>
-                            <path d="M17.152 17.162L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 0 1-.476-10.794m2.18-1.82a8.003 8.003 0 0 1 10.91 10.912M3 3l18 18"/>
-                        </g>
-                    </svg>
-                {:else}
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-                        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
-                           stroke-width="2">
-                            <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/>
-                            <path d="M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0"/>
-                        </g>
-                    </svg>
-                {/if}
-            </button>
         </Toolbar>
 
-        {#if (hotspots.length > 0 || annotationCallback) && showMenu && showPins}
+        {#if (annotationsList.length > 0 || annotationCallback) && showMenu && showPins}
             <div class="k-absolute k-w-64 k-top-12 k-right-2 k-p-2 k-flex k-flex-col k-gap-1 k-bg-base-100/50">
-                {#each hotspots as hotspot, index}
+                {#each annotationsList as annotation, index}
                     <div class="k-flex k-items-center k-justify-between k-gap-2">
                         <div class="k-text-base-content k-truncate k-flex-grow">
-                            {#if hotspot.label?.length > 0}
-                                {hotspot.label}
+                            {#if annotation.bodies[0]?.value?.length > 0}
+                                {annotation.bodies[0].value}
                             {:else}
                                 <span class="k-text-base-content/60">&lt;no name&gt;</span>
                             {/if}
@@ -246,7 +261,7 @@
                     </div>
                 {:else}
                     <div class="k-text-center k-text-base-content/60 py-1">
-                        No annotations
+                        No model annotations
                     </div>
                 {/each}
 

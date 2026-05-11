@@ -239,12 +239,35 @@
     }
 
     const baseURL = '/extra'
-    const hotspots = [
+    const modelAnnotations = [
         {
-            label: "1234",
-            name: "hotspot-3bdd52",
-            normal: "0.3864358214576063m -0.09021018211493947m 0.9178940455941387m",
-            position: "0.08937780721139463m 1.0173215524846315m 0.2914257067588304m"
+            id: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+            bodies: [
+                {
+                    id: '5883e985-5b62-412b-b114-471b8b77c48d',
+                    annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+                    purpose: 'identifying',
+                    value: '1234',
+                    creator: {
+                        id: 'mihai',
+                        name: 'Mihai'
+                    },
+                    created: new Date('2023-08-23T10:30:00Z')
+                }
+            ],
+            target: {
+                annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+                selector: {
+                    name: "hotspot-3bdd52",
+                    normal: "0.3864358214576063m -0.09021018211493947m 0.9178940455941387m",
+                    position: "0.08937780721139463m 1.0173215524846315m 0.2914257067588304m"
+                },
+                creator: {
+                    id: 'mihai',
+                    name: 'Mihai'
+                },
+                created: new Date('2023-08-23T10:30:00Z')
+            }
         }
     ]
     const demoCallback = (hotspots: HotspotConfiguration[]) => new Promise(resolve => {
@@ -303,8 +326,9 @@
                     </div>
                 {/if}
             {:else if status === TabState.Model}
-                <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotations={hotspots} annotationCallback={demoCallback} />
 <!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} />-->
+<!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotationCallback={demoCallback} />-->
+                <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotations={modelAnnotations} annotationCallback={demoCallback} />
             {:else if status === TabState.Slide}
                 <SlideViewer resource={histologyResource} onscreenshot={saveScreenshot} />
 <!--                <SlideViewer resource={artResource} onscreenshot={saveScreenshot} />-->
