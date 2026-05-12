@@ -1,9 +1,9 @@
 <script lang="ts">
     import OpenSeadragon, {type FullyLoadedChangeTiledImageEvent} from 'openseadragon';
     import addScaleBar from './openseadragon-scalebar.js';
-    import {onMount} from "svelte";
+    import {onMount, tick} from "svelte";
     import Toolbar from "../common/Toolbar.svelte";
-    import {createOSDAnnotator} from "@annotorious/openseadragon";
+    import {createOSDAnnotator, W3CImageFormat} from "@annotorious/openseadragon";
 
     import '@annotorious/openseadragon/annotorious-openseadragon.css';
 
@@ -67,12 +67,15 @@
 
     function toggleEditing() {
         if (editing) {
-            drawing = false
-            anno.setDrawingEnabled(drawing)
-            viewer.gestureSettingsByDeviceType('mouse').dblClickToZoom = !drawing
+            anno.cancelSelected()
+            tick().then(() => {
+                drawing = false
+                anno.setDrawingEnabled(drawing)
+                viewer.gestureSettingsByDeviceType('mouse').dblClickToZoom = !drawing
 
-            editing = false
-            anno.setUserSelectAction("NONE")
+                editing = false
+                anno.setUserSelectAction("NONE")
+            })
         } else {
             editing = true
             anno.setUserSelectAction("EDIT")
@@ -159,7 +162,6 @@
                 loading = !ev.fullyLoaded;
             })
         })
-
 
         anno = createOSDAnnotator(viewer, {
             drawingEnabled: false,
