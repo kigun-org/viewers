@@ -264,7 +264,7 @@
         const iStyle = createTrackballNoHotkeysStyle()
         renderWindow.getInteractor().setInteractorStyle(iStyle)
 
-        renderer.setBackground([0.9, 0.9, 0.9]);
+        renderer.setBackground([0.95, 0.95, 0.95]);
         const camera = renderer.getActiveCamera()
         camera.setParallelProjection(true)
 

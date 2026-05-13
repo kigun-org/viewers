@@ -3,7 +3,7 @@
     import addScaleBar from './openseadragon-scalebar.js';
     import {onMount, tick} from "svelte";
     import Toolbar from "../common/Toolbar.svelte";
-    import {createOSDAnnotator, W3CImageFormat} from "@annotorious/openseadragon";
+    import {createOSDAnnotator} from "@annotorious/openseadragon";
 
     import '@annotorious/openseadragon/annotorious-openseadragon.css';
 
@@ -38,6 +38,7 @@
 
     let drawing = $state(false);
     let drawingPolygon = $state(false);
+    let annotationName: string | null = $state("");
 
     let loading = $state(true);
 
@@ -84,7 +85,10 @@
 
     function toggleDrawPolygon() {
         if (!drawing) {
-            drawing = true
+            annotationName = prompt("Please enter annotation name", "")
+            if (annotationName !== null) {
+                drawing = true
+            }
         } else if (drawingPolygon) {
             drawing = false
         }
@@ -98,7 +102,10 @@
 
     function toggleDrawRectangle() {
         if (!drawing) {
-            drawing = true
+            annotationName = prompt("Please enter annotation name", "")
+            if (annotationName !== null) {
+                drawing = true
+            }
         } else if (!drawingPolygon) {
             drawing = false
         }
@@ -110,14 +117,14 @@
 
     }
 
-    // function editAnnotation(index: number) {
-    //     const label = prompt("Please enter annotation name", annotationsList[index].bodies[0].value);
-    //
-    //     if (label !== null) {
-    //         annotationsList[index].bodies[0].value = label
-    //         updateAnnotations(annotationsList)
-    //     }
-    // }
+    function editAnnotation(index: number) {
+        const label = prompt("Please enter annotation name", annotationsList[index].bodies[0].value);
+
+        if (label !== null) {
+            annotationsList[index].bodies[0].value = label
+            updateAnnotations(annotationsList)
+        }
+    }
 
     // const previous = anno.updateAnnotation(annotation);  // must have same ID
 
@@ -175,16 +182,13 @@
 
         anno.setAnnotations(annotationsList); // replace=false
 
-        // anno.on('clickAnnotation', (annotation, originalEvent) => {
-        //     console.log('Annotation clicked: ' + annotation.id);
-        // });
-
         anno.on('selectionChanged', (annotations) => {
             selectedAnnotation = (annotations.length > 0) ? annotations[0] : undefined;
         });
 
         anno.on('createAnnotation', (annotation) => {
-            annotationsList.push(annotation);
+            annotation.bodies = [{value: annotationName}]
+            annotationsList.push(annotation)
 
             drawing = false
             anno.setDrawingEnabled(drawing)
@@ -235,6 +239,9 @@
             }
         });
 
+        // anno.on('clickAnnotation', (annotation, originalEvent) => {
+        //     console.log('Annotation clicked: ' + annotation.id);
+        // });
 
         // anno.setUser(user);
 
@@ -267,7 +274,7 @@
     {#if annotationsList.length > 0}
         <button aria-label={showAnnotations? "Hide annotations" : "Show annotations"}
                 title={showAnnotations? "Hide annotations" : "Show annotations"}
-                class="k-btn k-btn-sm k-btn-square"
+                class="k-btn k-btn-sm k-btn-square k-me-3"
                 disabled={loading} onclick={toggleAnnotations}>
             {#if showAnnotations}
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
@@ -291,51 +298,53 @@
 </Toolbar>
 
 {#if (annotationsList.length > 0 || annotationCallback) && showMenu && showAnnotations}
-    <div class="k-absolute k-w-64 k-top-12 k-right-2 k-p-2 k-flex k-flex-col k-gap-1 k-bg-base-100/50">
-        <!--{#each annotationsList as annotation, index}-->
-        <!--    <div class="k-flex k-items-center k-justify-between k-gap-2">-->
-        <!--        <div class="k-text-base-content k-truncate k-flex-grow">-->
-        <!--            {#if annotation.bodies[0]?.value.length > 0}-->
-        <!--                {annotation.bodies[0]?.value}-->
-        <!--            {:else}-->
-        <!--                <span class="k-text-base-content/60">&lt;no name&gt;</span>-->
-        <!--            {/if}-->
-        <!--        </div>-->
-        <!--        {#if annotationCallback}-->
-        <!--            <button class="k-btn k-btn-sm k-btn-square k-btn-outline"-->
-        <!--                    title="Edit annotation" aria-label="Edit annotation"-->
-        <!--                    onclick={() => editAnnotation(index)}-->
-        <!--                    disabled={loading}>-->
-        <!--                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">-->
-        <!--                    <path fill="none" stroke="currentColor" stroke-linecap="round"-->
-        <!--                          stroke-linejoin="round" stroke-width="2"-->
-        <!--                          d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zm9.5-13.5l4 4"/>-->
-        <!--                </svg>-->
-        <!--            </button>-->
-        <!--            <button class="k-btn k-btn-sm k-btn-square k-btn-outline k-btn-error"-->
-        <!--                    title="Delete annotation" aria-label="Delete annotation"-->
-        <!--                    onclick={() => deleteAnnotation(index)}-->
-        <!--                    disabled={loading}>-->
-        <!--                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">-->
-        <!--                    <path fill="none" stroke="currentColor" stroke-linecap="round"-->
-        <!--                          stroke-linejoin="round" stroke-width="2"-->
-        <!--                          d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>-->
-        <!--                </svg>-->
-        <!--            </button>-->
-        <!--        {/if}-->
-        <!--    </div>-->
-        {#if annotationsList.length > 0}
-            <div>
-                {annotationsList.length} annotation{(annotationsList.length !== 1) ? 's': ''}
+    <div class="k-absolute k-w-64 k-top-12 k-right-2 k-p-2 k-flex k-flex-col k-gap-1 k-bg-base-100/85">
+        {#each annotationsList as annotation, index}
+            <div class="k-flex k-items-center k-justify-between k-gap-2 k-h-8">
+                <div class="k-text-base-content k-truncate k-flex-grow">
+                    {#if annotation.bodies[0]?.value.length > 0}
+                        {annotation.bodies[0]?.value}
+                    {:else}
+                        <span class="k-text-base-content/60">&lt;no name&gt;</span>
+                    {/if}
+                </div>
+                <!--{#if annotationCallback && editing}-->
+                <!--    <button class="k-btn k-btn-sm k-btn-square k-btn-outline"-->
+                <!--            title="Edit annotation" aria-label="Edit annotation"-->
+                <!--            onclick={() => editAnnotation(index)}-->
+                <!--            disabled={loading}>-->
+                <!--        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">-->
+                <!--            <path fill="none" stroke="currentColor" stroke-linecap="round"-->
+                <!--                  stroke-linejoin="round" stroke-width="2"-->
+                <!--                  d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zm9.5-13.5l4 4"/>-->
+                <!--        </svg>-->
+                <!--    </button>-->
+                <!--    <button class="k-btn k-btn-sm k-btn-square k-btn-outline k-btn-error"-->
+                <!--            title="Delete annotation" aria-label="Delete annotation"-->
+                <!--            onclick={() => deleteAnnotation(index)}-->
+                <!--            disabled={loading}>-->
+                <!--        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">-->
+                <!--            <path fill="none" stroke="currentColor" stroke-linecap="round"-->
+                <!--                  stroke-linejoin="round" stroke-width="2"-->
+                <!--                  d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>-->
+                <!--        </svg>-->
+                <!--    </button>-->
+                <!--{/if}-->
             </div>
+        <!--{#if annotationsList.length > 0}-->
+<!--            <div class="k-py-1">-->
+<!--                {annotationsList.length} annotation{(annotationsList.length !== 1) ? 's' : ''}-->
+<!--            </div>-->
         {:else}
-            <div class="k-text-center k-text-base-content/60 py-1">
-                No annotations
+            <div class="k-flex k-items-center k-justify-center k-gap-2 k-h-8">
+                <div class="k-text-center k-text-base-content/60">
+                    No annotations
+                </div>
             </div>
-        {/if}
+        {/each}
 
         {#if annotationCallback}
-            <button class="k-btn k-btn-sm k-btn-square k-w-full k-mt-2"
+            <button class="k-btn k-btn-sm k-btn-square k-w-full k-my-2"
                     class:k-btn-neutral={!editing}
                     class:k-btn-accent={editing}
                     onclick={toggleEditing}
@@ -350,7 +359,7 @@
                 {#if editing}
                     Done editing
                 {:else}
-                    Start editing
+                    Edit
                 {/if}
             </button>
 
@@ -399,6 +408,10 @@
 {/if}
 
 <style>
+    :global(.openseadragon-container) {
+        background-color: oklch(96.1151% 0 0/1) !important;
+    }
+
     :global(.openseadragon-container .navigator) {
         margin: 2.75rem 0.35rem 0 0 !important;
     }

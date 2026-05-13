@@ -39,7 +39,7 @@
         pointerEntered,
         pointerLeft,
 
-        backgroundColor = [0.1, 0.1, 0.1],
+        backgroundColor = [0.1, 0.1, 0.15],
 
         translationEnabled = true,
         rotationEnabled = true,

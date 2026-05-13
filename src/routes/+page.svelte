@@ -221,7 +221,9 @@
             annotations: [
                 {
                     "id": "361bc029-f309-4718-bfdb-985e688dcfb9",
-                    "bodies": [],
+                    "bodies": [
+                        {"value": "Woman"}
+                    ],
                     "target": {
                         "annotation": "361bc029-f309-4718-bfdb-985e688dcfb9",
                         "selector": {
@@ -249,7 +251,9 @@
                 },
                 {
                     "id": "81dcca6c-26e3-4746-ac7e-e58b919e232b",
-                    "bodies": [],
+                    "bodies": [
+                        {"value": "Child"}
+                    ],
                     "target": {
                         "annotation": "81dcca6c-26e3-4746-ac7e-e58b919e232b",
                         "selector": {
@@ -337,13 +341,13 @@
 </script>
 
 <svelte:head>
-    <title>Viewers</title>
+    <title>Viewers Demo</title>
 </svelte:head>
 
 <!--<Slice {selectedResource} />-->
 
 <section class="container">
-    <h1 class="title mb-4">Viewers</h1>
+    <h1 class="title mb-4">Viewers Demo</h1>
 
     <nav class="nav nav-tabs nav-fill">
         <button aria-current="page" class="nav-link" class:active={status === TabState.Volume}
@@ -420,33 +424,33 @@
 </section>
 {/if}
 
-<div>
-    <h2>Test section</h2>
+<!--<div>-->
+<!--    <h2>Test section</h2>-->
 
-    <div class="card bg-red-100">
-        <div class="card-body">1. Card</div>
-    </div>
+<!--    <div class="card bg-red-100">-->
+<!--        <div class="card-body">1. Card</div>-->
+<!--    </div>-->
 
-    <div class="k-card k-bg-red-100">
-        <div class="k-card-body">1. Card</div>
-    </div>
+<!--    <div class="k-card k-bg-red-100">-->
+<!--        <div class="k-card-body">1. Card</div>-->
+<!--    </div>-->
 
-    <div class="k:card k:bg-red-100">
-        <div class="k:card-body">1. Card</div>
-    </div>
+<!--    <div class="k:card k:bg-red-100">-->
+<!--        <div class="k:card-body">1. Card</div>-->
+<!--    </div>-->
 
-    <div class="bg-indigo-200 p-6">
-        Background color?
-    </div>
+<!--    <div class="bg-indigo-200 p-6">-->
+<!--        Background color?-->
+<!--    </div>-->
 
-    <div class="k-bg-indigo-200 k-p-6">
-        Background color?
-    </div>
+<!--    <div class="k-bg-indigo-200 k-p-6">-->
+<!--        Background color?-->
+<!--    </div>-->
 
-    <div class="k:bg-indigo-200 k:p-6">
-        Background color?
-    </div>
-</div>
+<!--    <div class="k:bg-indigo-200 k:p-6">-->
+<!--        Background color?-->
+<!--    </div>-->
+<!--</div>-->
 
 <style>
     :root {
