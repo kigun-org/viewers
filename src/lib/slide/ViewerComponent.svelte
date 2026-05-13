@@ -122,14 +122,14 @@
 
     }
 
-    function editAnnotation(index: number) {
-        const label = prompt("Please enter annotation name", annotationsList[index].bodies[0].value);
-
-        if (label !== null) {
-            annotationsList[index].bodies[0].value = label
-            updateAnnotations(annotationsList)
-        }
-    }
+    // function editAnnotation(index: number) {
+    //     const label = prompt("Please enter annotation name", annotationsList[index].bodies[0].value);
+    //
+    //     if (label !== null) {
+    //         annotationsList[index].bodies[0].value = label
+    //         updateAnnotations(annotationsList)
+    //     }
+    // }
 
     // const previous = anno.updateAnnotation(annotation);  // must have same ID
 
@@ -196,21 +196,11 @@
             annotation.bodies = [{value: annotationName}]
             annotationsList.push(annotation)
 
+            anno.cancelSelected()
+
             drawing = false
             anno.setDrawingEnabled(drawing)
             viewer.gestureSettingsByDeviceType('mouse').dblClickToZoom = !drawing
-
-            if (annotationCallback) {
-                userSelectAction = UserSelectAction.NONE
-                anno.setUserSelectAction(userSelectAction)
-                loading = true;
-
-                annotationCallback(annotationsList).then((updatedAnnotations) => {
-                    userSelectAction = UserSelectAction.EDIT
-                    anno.setUserSelectAction(userSelectAction)
-                    loading = false;
-                })
-            }
         });
 
         anno.on('updateAnnotation', (annotation, previous) => {
