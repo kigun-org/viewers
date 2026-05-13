@@ -310,7 +310,7 @@
                     id: '5883e985-5b62-412b-b114-471b8b77c48d',
                     annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
                     purpose: 'identifying',
-                    value: '1234',
+                    value: 'Red button (Left)',
                     creator: {
                         id: 'mihai',
                         name: 'Mihai'
