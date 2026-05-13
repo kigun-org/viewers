@@ -3,7 +3,7 @@
     import addScaleBar from './openseadragon-scalebar.js';
     import {onMount, tick} from "svelte";
     import Toolbar from "../common/Toolbar.svelte";
-    import {createOSDAnnotator} from "@annotorious/openseadragon";
+    import {createOSDAnnotator, UserSelectAction} from "@annotorious/openseadragon";
 
     import '@annotorious/openseadragon/annotorious-openseadragon.css';
 
@@ -34,6 +34,7 @@
 
     let editing = $state(false);
 
+    let userSelectAction: UserSelectAction = UserSelectAction.NONE;
     let selectedAnnotation = $state(undefined);
 
     let drawing = $state(false);
@@ -60,7 +61,8 @@
             viewer.gestureSettingsByDeviceType('mouse').dblClickToZoom = !drawing
 
             editing = false
-            anno.setUserSelectAction("NONE")
+            userSelectAction = UserSelectAction.NONE
+            anno.setUserSelectAction(userSelectAction)
         }
         showAnnotations = !showAnnotations
         anno.setVisible(showAnnotations)
@@ -69,17 +71,20 @@
     function toggleEditing() {
         if (editing) {
             anno.cancelSelected()
+
             tick().then(() => {
+                editing = false
+                userSelectAction = UserSelectAction.NONE
+                anno.setUserSelectAction(userSelectAction)
+
                 drawing = false
                 anno.setDrawingEnabled(drawing)
                 viewer.gestureSettingsByDeviceType('mouse').dblClickToZoom = !drawing
-
-                editing = false
-                anno.setUserSelectAction("NONE")
             })
         } else {
             editing = true
-            anno.setUserSelectAction("EDIT")
+            userSelectAction = UserSelectAction.EDIT
+            anno.setUserSelectAction(userSelectAction)
         }
     }
 
@@ -170,9 +175,10 @@
             })
         })
 
+        userSelectAction = UserSelectAction.NONE
         anno = createOSDAnnotator(viewer, {
             drawingEnabled: false,
-            userSelectAction: "NONE",
+            userSelectAction: userSelectAction,
             style: {
                 stroke: '#00d7c0',
                 strokeWidth: 3,
@@ -195,11 +201,13 @@
             viewer.gestureSettingsByDeviceType('mouse').dblClickToZoom = !drawing
 
             if (annotationCallback) {
-                anno.setUserSelectAction("NONE")
+                userSelectAction = UserSelectAction.NONE
+                anno.setUserSelectAction(userSelectAction)
                 loading = true;
 
                 annotationCallback(annotationsList).then((updatedAnnotations) => {
-                    anno.setUserSelectAction("EDIT")
+                    userSelectAction = UserSelectAction.EDIT
+                    anno.setUserSelectAction(userSelectAction)
                     loading = false;
                 })
             }
@@ -212,11 +220,18 @@
             }
 
             if (annotationCallback) {
-                anno.setUserSelectAction("NONE")
+                const previousUserSelectAction = userSelectAction
+                userSelectAction = UserSelectAction.NONE
+                anno.setUserSelectAction(userSelectAction)
                 loading = true;
 
                 annotationCallback(annotationsList).then((updatedAnnotations) => {
-                    anno.setUserSelectAction("EDIT")
+                    if (previousUserSelectAction === UserSelectAction.NONE) {
+                        userSelectAction = UserSelectAction.NONE
+                    } else {
+                        userSelectAction = UserSelectAction.EDIT
+                    }
+                    anno.setUserSelectAction(userSelectAction)
                     loading = false;
                 })
             }
@@ -229,11 +244,13 @@
             }
 
             if (annotationCallback) {
-                anno.setUserSelectAction("NONE")
+                userSelectAction = UserSelectAction.NONE
+                anno.setUserSelectAction(userSelectAction)
                 loading = true;
 
                 annotationCallback(annotationsList).then((updatedAnnotations) => {
-                    anno.setUserSelectAction("EDIT")
+                    userSelectAction = UserSelectAction.EDIT
+                    anno.setUserSelectAction(userSelectAction)
                     loading = false;
                 })
             }
@@ -331,10 +348,10 @@
                 <!--    </button>-->
                 <!--{/if}-->
             </div>
-        <!--{#if annotationsList.length > 0}-->
-<!--            <div class="k-py-1">-->
-<!--                {annotationsList.length} annotation{(annotationsList.length !== 1) ? 's' : ''}-->
-<!--            </div>-->
+            <!--{#if annotationsList.length > 0}-->
+            <!--            <div class="k-py-1">-->
+            <!--                {annotationsList.length} annotation{(annotationsList.length !== 1) ? 's' : ''}-->
+            <!--            </div>-->
         {:else}
             <div class="k-flex k-items-center k-justify-center k-gap-2 k-h-8">
                 <div class="k-text-center k-text-base-content/60">
