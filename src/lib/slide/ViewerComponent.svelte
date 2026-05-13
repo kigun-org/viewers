@@ -133,12 +133,12 @@
 
     // const previous = anno.updateAnnotation(annotation);  // must have same ID
 
-    // function deleteAnnotation(index: number) {
-    //     if (confirm("Are you sure you want to delete the annotation?")) {
-    //         const [removed] = annotationsList.splice(index, 1)
-    //         anno.removeAnnotation(removed)
-    //     }
-    // }
+    function deleteAnnotation(index: number) {
+        if (confirm("Are you sure you want to delete the annotation?")) {
+            const [removed] = annotationsList.splice(index, 1)
+            anno.removeAnnotation(removed)
+        }
+    }
 
     function deleteSelectedAnnotation() {
         if (confirm("Are you sure you want to delete the annotation?")) {
@@ -315,7 +315,7 @@
                         <span class="k-text-base-content/60">&lt;no name&gt;</span>
                     {/if}
                 </div>
-                <!--{#if annotationCallback && editing}-->
+                {#if annotationCallback && editing}
                 <!--    <button class="k-btn k-btn-sm k-btn-square k-btn-outline"-->
                 <!--            title="Edit annotation" aria-label="Edit annotation"-->
                 <!--            onclick={() => editAnnotation(index)}-->
@@ -326,17 +326,17 @@
                 <!--                  d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zm9.5-13.5l4 4"/>-->
                 <!--        </svg>-->
                 <!--    </button>-->
-                <!--    <button class="k-btn k-btn-sm k-btn-square k-btn-outline k-btn-error"-->
-                <!--            title="Delete annotation" aria-label="Delete annotation"-->
-                <!--            onclick={() => deleteAnnotation(index)}-->
-                <!--            disabled={loading}>-->
-                <!--        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">-->
-                <!--            <path fill="none" stroke="currentColor" stroke-linecap="round"-->
-                <!--                  stroke-linejoin="round" stroke-width="2"-->
-                <!--                  d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>-->
-                <!--        </svg>-->
-                <!--    </button>-->
-                <!--{/if}-->
+                    <button class="k-btn k-btn-sm k-btn-square k-btn-outline k-btn-error"
+                            title="Delete annotation" aria-label="Delete annotation"
+                            onclick={() => deleteAnnotation(index)}
+                            disabled={loading}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                            <path fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-linejoin="round" stroke-width="2"
+                                  d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>
+                        </svg>
+                    </button>
+                {/if}
             </div>
             <!--{#if annotationsList.length > 0}-->
             <!--            <div class="k-py-1">-->
