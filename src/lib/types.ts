@@ -1,7 +1,7 @@
 export enum ResourceType {
     MODEL = "MODEL",
     VOLUME = "VOLUME",
-    AR_MODEL = "AR_MODEL",
+    MODEL_AR = "MODEL_AR",
     WHOLE_SLIDE = "WHOLE_SLIDE"
 }
 

@@ -162,27 +162,60 @@
     }
 
 
+    const modelBaseURL = '/extra'
+
     let astronautModel = {
-        type: ResourceType.AR_MODEL,
+        type: ResourceType.MODEL_AR,
         url: "/examples/ar_models/Astronaut.glb",
         poster: "/examples/ar_models/poster-astronaut.webp",
     }
 
+    const astronautAnnotations = [
+        {
+            id: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+            bodies: [
+                {
+                    id: '5883e985-5b62-412b-b114-471b8b77c48d',
+                    annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+                    purpose: 'identifying',
+                    value: 'Red button (Left)',
+                    creator: {
+                        id: 'mihai',
+                        name: 'Mihai'
+                    },
+                    created: new Date('2023-08-23T10:30:00Z')
+                }
+            ],
+            target: {
+                annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+                selector: {
+                    name: "hotspot-3bdd52",
+                    normal: "0.3864358214576063m -0.09021018211493947m 0.9178940455941387m",
+                    position: "0.08937780721139463m 1.0173215524846315m 0.2914257067588304m"
+                },
+                creator: {
+                    id: 'mihai',
+                    name: 'Mihai'
+                },
+                created: new Date('2023-08-23T10:30:00Z')
+            }
+        }
+    ]
+
     let armstrongModel = {
-        type: ResourceType.AR_MODEL,
+        type: ResourceType.MODEL_AR,
         url: "/examples/ar_models/NeilArmstrong.glb",
         poster: "/examples/ar_models/NeilArmstrong.webp",
     }
 
-    let modelResource = {
-        type: ResourceType.AR_MODEL,
-        url: '/examples/models/lower.stl'
+    let gameModel = {
+        type: ResourceType.MODEL_AR,
+        url: "/examples/ar_models/ABeautifulGame.glb"
     }
 
-
-    let gameModel = {
-        type: ResourceType.AR_MODEL,
-        url: "/examples/ar_models/ABeautifulGame.glb"
+    let wrongModelTypeResource = {
+        type: ResourceType.MODEL_AR,
+        url: '/examples/models/lower.stl'
     }
 
 
@@ -331,39 +364,6 @@
     function onUploadPDF(files: File[], progressCallback) {
         console.log(files)
     }
-
-    const baseURL = '/extra'
-    const modelAnnotations = [
-        {
-            id: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-            bodies: [
-                {
-                    id: '5883e985-5b62-412b-b114-471b8b77c48d',
-                    annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-                    purpose: 'identifying',
-                    value: 'Red button (Left)',
-                    creator: {
-                        id: 'mihai',
-                        name: 'Mihai'
-                    },
-                    created: new Date('2023-08-23T10:30:00Z')
-                }
-            ],
-            target: {
-                annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-                selector: {
-                    name: "hotspot-3bdd52",
-                    normal: "0.3864358214576063m -0.09021018211493947m 0.9178940455941387m",
-                    position: "0.08937780721139463m 1.0173215524846315m 0.2914257067588304m"
-                },
-                creator: {
-                    id: 'mihai',
-                    name: 'Mihai'
-                },
-                created: new Date('2023-08-23T10:30:00Z')
-            }
-        }
-    ]
 </script>
 
 <svelte:head>
@@ -418,19 +418,27 @@
                     </div>
                 {/if}
             {:else if status === TabState.Model}
-                <ModelViewer resource={astronautModel} screenshotCallback={demoScreenshot} baseURL={baseURL} />
-<!--                <ModelViewer resource={gameModel} screenshotCallback={demoScreenshot} baseURL={baseURL} annotationCallback={demoAnnotation} />-->
-<!--                <ModelViewer resource={armstrongModel}-->
-<!--                             baseURL={baseURL}-->
+                <ModelViewer resource={astronautModel}
+                             baseURL={modelBaseURL}
+                             screenshotCallback={demoScreenshot}
+                             annotations={astronautAnnotations}
+                             annotationCallback={demoAnnotation}/>
+<!--                <ModelViewer resource={gameModel}-->
+<!--                             baseURL={modelBaseURL}-->
 <!--                             screenshotCallback={demoScreenshot}-->
-<!--                             annotations={modelAnnotations}-->
+<!--                             annotationCallback={demoAnnotation} />-->
+<!--                <ModelViewer resource={armstrongModel}-->
+<!--                             baseURL={modelBaseURL}-->
+<!--                             screenshotCallback={demoScreenshot}-->
 <!--                             annotationCallback={demoAnnotation}/>-->
             {:else if status === TabState.Slide}
-                <!--                <SlideViewer resource={histologyResource} screenshotCallback={demoScreenshot} />-->
-                <!--                <SlideViewer resource={artResource} screenshotCallback={demoScreenshot} />-->
+<!--                <SlideViewer resource={histologyResource}-->
+<!--                             screenshotCallback={demoScreenshot} />-->
+<!--                <SlideViewer resource={artResource}-->
+<!--                             screenshotCallback={demoScreenshot} />-->
                 <SlideViewer resource={artResource}
-                             annotationCallback={demoAnnotation}
-                             screenshotCallback={demoScreenshot}/>
+                             screenshotCallback={demoScreenshot}
+                             annotationCallback={demoAnnotation}/>
             {:else if status === TabState.Map}
                 <MapViewer/>
             {:else if status === TabState.DICOM}
