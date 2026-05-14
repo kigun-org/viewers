@@ -33,32 +33,32 @@ export default defineConfig({
                 {
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-read-*.{js,wasm,wasm.zst}',
                     dest: 'pipelines',
-                    rename: { stripBase: 5 }
+                    rename: {stripBase: 5}
                 },
                 {
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/tiff-read-*.{js,wasm,wasm.zst}',
                     dest: 'pipelines',
-                    rename: { stripBase: 5 }
+                    rename: {stripBase: 5}
                 },
                 {
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-write-*.{js,wasm,wasm.zst}',
                     dest: 'pipelines',
-                    rename: { stripBase: 5 }
+                    rename: {stripBase: 5}
                 },
                 {
                     src: 'node_modules/@itk-wasm/dicom/dist/pipelines/read-dicom-tags.{js,wasm,wasm.zst}',
                     dest: 'pipelines',
-                    rename: { stripBase: 5 }
+                    rename: {stripBase: 5}
                 },
                 {
                     src: 'node_modules/@itk-wasm/dicom/dist/pipelines/read-image-dicom-*.{js,wasm,wasm.zst}',
                     dest: 'pipelines',
-                    rename: { stripBase: 5 }
+                    rename: {stripBase: 5}
                 },
                 {
                     src: 'static/extra/**',
                     dest: 'extra',
-                    rename: { stripBase: 2 }
+                    rename: {stripBase: 2}
                 }
             ],
         }),
@@ -66,14 +66,12 @@ export default defineConfig({
             emitCss: false,
         })
     ],
-    publicDir: (entries.length > 1),
+    define: {
+        // To prevent Annotorious from throwing 'process not defined' error,
+        // see https://github.com/annotorious/annotorious/issues/599
+        'process.env.NODE_ENV': '"production"'
+    },
     build: {
-        emptyOutDir: entries.length > 1,
-        // rollupOptions: {
-        //     output: {
-        //         manualChunks: (_) => "common"
-        //     }
-        // },
         lib: {
             entry: entries,
             formats: ['es'],
