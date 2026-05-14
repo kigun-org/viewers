@@ -3,16 +3,13 @@
 
     import SlideViewerComponent from "./slide/SlideViewerComponent.svelte";
     import {onMount} from "svelte";
+    import type {SlideProps} from "$lib/types.ts";
 
     let {
         resource,
-        onscreenshot,
+        screenshotCallback,
         annotationCallback
-    }: {
-        resource: SlideResource,
-        onscreenshot?: (image: Blob) => void,
-        annotationCallback: ((annotations: {}[]) => Promise<void>),
-    } = $props()
+    }: SlideProps = $props()
 
     let wrapper: HTMLElement
     let viewerVisible: boolean = $state(false)
@@ -35,8 +32,8 @@
             <SlideViewerComponent url={resource.url}
                                   mpp={resource.params?.mpp}
                                   annotations={resource.params?.annotations}
-                                  annotationCallback={annotationCallback}
-                                  screenshotCallback={onscreenshot} />
+                                  {annotationCallback}
+                                  {screenshotCallback} />
         {/if}
     </div>
 </div>

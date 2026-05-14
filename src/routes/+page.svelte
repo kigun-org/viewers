@@ -5,33 +5,34 @@
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import ModelViewer from "$lib/ModelViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
+    import {type Resource, ResourceType} from "$lib/types.ts";
 
     enum TabState {Volume, Model, Slide, Map, DICOM, PDF}
 
-    let status: TabState = $state(TabState.Slide)
+    let status: TabState = $state(TabState.Model)
 
-    let model1 = {
-        type: "MODEL",
+    let model1: Resource = {
+        type: ResourceType.MODEL,
         url: '/examples/models/lower.stl'
     }
 
     let model2 = {
-        type: "MODEL",
+        type: ResourceType.MODEL,
         url: '/examples/models/upper.ply'
     }
 
     let volume_fovL_resS = {
-        type: "VOLUME",
+        type: ResourceType.VOLUME,
         url: '/examples/20231125.nrrd'
     }
 
     let volume_fovS_resS = {
-        type: "VOLUME",
+        type: ResourceType.VOLUME,
         url: '/examples/sample.nrrd'
     }
 
     let volume_fosS_resL = {
-        type: "VOLUME",
+        type: ResourceType.VOLUME,
         // url: '/examples/20240413.nrrd'
         url: '/examples/20250704.nrrd'
     }
@@ -39,34 +40,24 @@
     let twoVolumes = [
         volume_fovL_resS,
         {
-            type: "VOLUME",
+            type: ResourceType.VOLUME,
             url: '/examples/20240413.nrrd'
         },
     ]
 
     let modelDoesNotExist = {
-        type: "MODEL",
+        type: ResourceType.MODEL,
         url: 'blabla.stl'
     }
 
     let volumeDoesNotExist = {
-        type: "VOLUME",
+        type: ResourceType.VOLUME,
         url: 'blabla.nrrd'
-    }
-
-    let astronautModel = {
-        type: "AR_MODEL",
-        url: "/examples/ar_models/Astronaut.glb"
-    }
-
-    let gameModel = {
-        type: "AR_MODEL",
-        url: "/examples/ar_models/ABeautifulGame.glb"
     }
 
     let histology_brain = [
         {
-            type: "VOLUME",
+            type: ResourceType.VOLUME,
             url: '/examples/histology/adjC3_tau7_isovol_Ch3-1.tif',
             params: {
                 "color_transfer": [
@@ -84,7 +75,7 @@
 
     let histology_embryo = [
         {
-            type: "VOLUME",
+            type: ResourceType.VOLUME,
             url: '/examples/histology/embryo_colorized-1.tif',
             params: {
                 rgb: true
@@ -94,7 +85,7 @@
 
     let histology_ileum_tif_lores = [
         {
-            type: "VOLUME",
+            type: ResourceType.VOLUME,
             url: '/examples/histology/ileum stack no glitch transferred colour complete-2.tif',
             params: {
                 // For a white background
@@ -109,7 +100,7 @@
 
     let histology_ileum_tif = [
         {
-            type: "VOLUME",
+            type: ResourceType.VOLUME,
             url: '/examples/histology/ileum stack no glitch transferred colour complete-1.tif',
             params: {
                 rgb: true,
@@ -123,7 +114,7 @@
 
     let histology_ileum_nrrd = [
         {
-            type: "VOLUME",
+            type: ResourceType.VOLUME,
             url: '/examples/histology/ileum stack no glitch transferred colour complete-1.nrrd',
             params: {
                 rgb: true,
@@ -139,7 +130,7 @@
     let histology3 = [
         ...histology_ileum_tif,
         {
-            type: "MODEL",
+            type: ResourceType.MODEL,
             url: '/examples/histology/ileum stack no glitch transferred colour complete-1 Segment.stl',
             params: {
                 color: [0.8, 0.5, 1.0]
@@ -147,7 +138,7 @@
         }
     ]
 
-    let selectedResource = $state()
+    let selectedResources: Resource[] | undefined = $state()
 
     let resources = {
         model_stl: [model1],
@@ -171,8 +162,32 @@
     }
 
 
-    let histologyResource: SlideResource = {
-        type: "WHOLE_SLIDE",
+    let astronautModel = {
+        type: ResourceType.AR_MODEL,
+        url: "/examples/ar_models/Astronaut.glb",
+        poster: "/examples/ar_models/poster-astronaut.webp",
+    }
+
+    let armstrongModel = {
+        type: ResourceType.AR_MODEL,
+        url: "/examples/ar_models/NeilArmstrong.glb",
+        poster: "/examples/ar_models/NeilArmstrong.webp",
+    }
+
+    let modelResource = {
+        type: ResourceType.AR_MODEL,
+        url: '/examples/models/lower.stl'
+    }
+
+
+    let gameModel = {
+        type: ResourceType.AR_MODEL,
+        url: "/examples/ar_models/ABeautifulGame.glb"
+    }
+
+
+    let histologyResource: Resource = {
+        type: ResourceType.WHOLE_SLIDE,
         url: '/examples/dzi/histology.dzi',
         params: {
             mpp: 0.22044397416396622,
@@ -214,8 +229,8 @@
         }
     }
 
-    let artResource: SlideResource = {
-        type: "WHOLE_SLIDE",
+    let artResource: Resource = {
+        type: ResourceType.WHOLE_SLIDE,
         url: '/examples/dzi/woman_with_a_parasol_-_madame_monet_and_her_son_1983.1.29.dzi',
         params: {
             annotations: [
@@ -283,15 +298,31 @@
         }
     }
 
+
     let dicomFiles: File[] = $state([])
 
-    let pdfFile: File|undefined = $state(undefined)
+    let pdfFile: File | undefined = $state(undefined)
 
     let imageSources: string[] = $state([])
 
-    function saveScreenshot(imageBlob: Blob) {
-        imageSources = [...imageSources, URL.createObjectURL(imageBlob)]
+    function demoScreenshot(imageBlob: Blob) {
+        return new Promise<boolean>((resolve, reject) => {
+            imageSources = [...imageSources, URL.createObjectURL(imageBlob)]
+            setTimeout(() => {
+                resolve(true)
+            }, 1000)
+        })
     }
+
+    function demoAnnotation(annotations: {}[]) {
+        return new Promise<{}[]>(resolve => {
+            console.log('saving', annotations)
+            setTimeout(() => {
+                resolve(annotations)
+            }, 1000)
+        })
+    }
+
 
     function onLoadComplete(image) {
         console.log(image)
@@ -333,25 +364,20 @@
             }
         }
     ]
-    const demoCallback = (hotspots: []) => new Promise(resolve => {
-        console.log('saving', hotspots)
-        setTimeout(() => { resolve(hotspots) }, 1000)
-
-    })
 </script>
 
 <svelte:head>
     <title>Viewers Demo</title>
 </svelte:head>
 
-<!--<Slice {selectedResource} />-->
+<!--<Slice {selectedResources} />-->
 
 <section class="container">
     <h1 class="title mb-4">Viewers Demo</h1>
 
     <nav class="nav nav-tabs nav-fill">
         <button aria-current="page" class="nav-link" class:active={status === TabState.Volume}
-                onclick={() => status = TabState.Volume}>
+                onclick={() => { status = TabState.Volume; selectedResources = undefined }}>
             Volume
         </button>
         <button class="nav-link" class:active={status === TabState.Model}
@@ -379,37 +405,45 @@
     <div class="root">
         <div class="m-4">
             {#if status === TabState.Volume}
-                {#if selectedResource}
-                    <VolumeViewer resources={selectedResource} clickToLoad={false} screenshotCallback={saveScreenshot}/>
+                {#if selectedResources}
+                    <VolumeViewer resources={selectedResources}
+                                  clickToLoad={false}
+                                  screenshotCallback={demoScreenshot}/>
                 {:else}
                     <div class="d-flex flex-wrap gap-2">
-                    {#each Object.keys(resources) as r}
-                        <button class="btn btn-outline-primary" class:btn-outline-danger={r.startsWith('err_')}
-                                onclick={() => selectedResource = resources[r]}>{r}</button>
-                    {/each}
+                        {#each Object.keys(resources) as r}
+                            <button class="btn btn-outline-primary" class:btn-outline-danger={r.startsWith('err_')}
+                                    onclick={() => selectedResources = resources[r]}>{r}</button>
+                        {/each}
                     </div>
                 {/if}
             {:else if status === TabState.Model}
-<!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} />-->
-<!--                <ModelViewer modelURL={gameModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotationCallback={demoCallback} />-->
-                <ModelViewer modelURL={astronautModel.url} screenshotCallback={saveScreenshot} baseURL={baseURL} annotations={modelAnnotations} annotationCallback={demoCallback} />
+                <ModelViewer resource={astronautModel} screenshotCallback={demoScreenshot} baseURL={baseURL} />
+<!--                <ModelViewer resource={gameModel} screenshotCallback={demoScreenshot} baseURL={baseURL} annotationCallback={demoAnnotation} />-->
+<!--                <ModelViewer resource={armstrongModel}-->
+<!--                             baseURL={baseURL}-->
+<!--                             screenshotCallback={demoScreenshot}-->
+<!--                             annotations={modelAnnotations}-->
+<!--                             annotationCallback={demoAnnotation}/>-->
             {:else if status === TabState.Slide}
-<!--                <SlideViewer resource={histologyResource} screenshotCallback={saveScreenshot} />-->
-<!--                <SlideViewer resource={artResource} screenshotCallback={saveScreenshot} />-->
-                <SlideViewer resource={artResource} onscreenshot={saveScreenshot} annotationCallback={demoCallback} />
+                <!--                <SlideViewer resource={histologyResource} screenshotCallback={demoScreenshot} />-->
+                <!--                <SlideViewer resource={artResource} screenshotCallback={demoScreenshot} />-->
+                <SlideViewer resource={artResource}
+                             annotationCallback={demoAnnotation}
+                             screenshotCallback={demoScreenshot}/>
             {:else if status === TabState.Map}
-                <MapViewer />
+                <MapViewer/>
             {:else if status === TabState.DICOM}
                 {#if dicomFiles.length === 0}
                     <input type="file" onchange={e => dicomFiles = e.target.files} multiple webkitdirectory>
                 {:else}
-                    <DICOMLoader fileList={dicomFiles} loadcomplete={onLoadComplete} />
+                    <DICOMLoader fileList={dicomFiles} loadcomplete={onLoadComplete}/>
                 {/if}
             {:else if status === TabState.PDF}
                 {#if !pdfFile}
                     <input type="file" onchange={e => pdfFile = e.target.files[0]}>
                 {:else}
-                    <PDFLoader file={pdfFile} upload={onUploadPDF} />
+                    <PDFLoader file={pdfFile} upload={onUploadPDF}/>
                 {/if}
             {/if}
         </div>
@@ -417,11 +451,11 @@
 </section>
 
 {#if imageSources.length > 0}
-<section class="container images">
-    {#each imageSources as imageSource}
-        <img src={imageSource} alt="Saved screenshot"/>
-    {/each}
-</section>
+    <section class="container images">
+        {#each imageSources as imageSource}
+            <img src={imageSource} alt="Saved screenshot"/>
+        {/each}
+    </section>
 {/if}
 
 <!--<div>-->

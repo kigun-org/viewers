@@ -1,24 +1,18 @@
-<!--<svelte:options customElement={{tag: "eos-viewer", shadow: 'none'}}/>-->
 <script lang="ts">
     import "./tailwind.css";
 
     import VolumeViewerComponent from "./volume/VolumeViewerComponent.svelte";
     import LoaderURL from "./volume/LoaderURL.svelte";
     import ErrorMessage from "./volume/ErrorMessage.svelte";
+    import {type Resource, type ResourceParams, ResourceType, type VolumeProps} from "$lib/types.ts";
 
     let {
         resources = [],
-        clickToLoad = resources.some((r) => r.type === "VOLUME"),
-        startMaximized = resources.every((r) => r.type !== "VOLUME"),
-        screenshotCallback = null,
+        clickToLoad = resources.some((r) => r.type === ResourceType.VOLUME),
+        startMaximized = resources.every((r) => r.type !== ResourceType.VOLUME),
+        screenshotCallback,
         mediaURL = ''
-    }: {
-        resources: any[],
-        clickToLoad?: boolean,
-        startMaximized?: boolean,
-        screenshotCallback?: null | (() => void),
-        mediaURL?: string
-    } = $props();
+    }: VolumeProps = $props();
 
     enum ViewerState {
         Initialized,
@@ -29,12 +23,12 @@
 
     let status = $state(ViewerState.Initialized)
 
-    let models: any[] = $state([])
-    let volume: Object | undefined = $state() // only one volume can currently be visualized
+    let models: Resource[] = $state([])
+    let volume: Resource | undefined = $state() // only one volume can currently be visualized
 
-    let errorMessage: string = $state()
+    let errorMessage: string | undefined = $state()
 
-    function resourcesLoaded(_models: any[], _volume: Object | undefined) {
+    function resourcesLoaded(_models: Resource[], _volume?: Resource) {
         models = _models.map((m) => {
             // Set default paramaters for MODEL if none are specified
             const defaultParams = {
@@ -52,7 +46,7 @@
 
         if (_volume) {
             // Set default paramaters for VOLUME if none are specified
-            let defaultParams = {
+            let defaultParams: ResourceParams = {
                 window: 4000,
                 level: 1000,
                 color_transfer: [ // intensity, R (0-1), G, B
@@ -126,12 +120,12 @@
     }
 
     function screenshot() {
-        // if (onscreenshot) {
-        //     viewer.screenshot(onscreenshot)
+        // if (screenshotCallback) {
+        //     viewer.screenshot(screenshotCallback)
         // }
     }
 
-
+    // svelte-ignore state_referenced_locally
     if (!clickToLoad) {
         loadResources()
     }
@@ -154,8 +148,8 @@
         </div>
         <div class="k-flex md:k-hidden k-h-full k-flex-col k-items-center k-justify-center k-bg-blue-100">
             <p class="k-text-xl k-text-center k-p-8">
-            Display too small for 3D viewer.<br>
-            Please view this page on a larger screen.
+                Display too small for 3D viewer.<br>
+                Please view this page on a larger screen.
             </p>
         </div>
     {:else if status === ViewerState.Loading}

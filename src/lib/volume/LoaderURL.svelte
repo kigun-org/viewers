@@ -7,6 +7,7 @@
     import {convertItkToVtkImage} from "@kitware/vtk.js/Common/DataModel/ITKHelper.js";
     import {convertTIFFtoItk} from "./tiffUtils.js";
     import {onMount} from "svelte";
+    import type {Resource} from "$lib/types.ts";
 
     let {
         resources = $bindable([]),
@@ -14,9 +15,9 @@
         complete,
         error = (message: string) => { return }
     }: {
-        resources: any[],
+        resources: Resource[],
         mediaURL?: string,
-        complete: (models: [], volume: Object|undefined) => void,
+        complete: (models: Resource[], volume?: Resource) => void,
         error?: (message: string) => void
     } = $props();
 

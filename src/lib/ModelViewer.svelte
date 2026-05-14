@@ -2,26 +2,24 @@
     import "./tailwind.css";
 
     import ModelViewerComponent from "$lib/model/ModelViewerComponent.svelte";
+    import type {ModelProps} from "$lib/types.ts";
 
     let {
-        modelURL,
-        posterURL,
+        resource,
         annotations = [],
         baseURL = '',
         screenshotCallback,
         annotationCallback
-    }: {
-        modelURL: string,
-        posterURL?: string,
-        annotations?: {}[],
-        baseURL: string,
-        screenshotCallback?: ((blob: Blob) => void),
-        annotationCallback?: ((annotations: {}[]) => Promise<void>)
-    } = $props();
+    }: ModelProps = $props();
 </script>
 
 <div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-h-full k-bg-base-200">
-        <ModelViewerComponent {modelURL} {posterURL} {annotations} {baseURL} {screenshotCallback} {annotationCallback} />
+        <ModelViewerComponent modelURL={resource.url}
+                              posterURL={resource.poster}
+                              {baseURL}
+                              {annotations}
+                              {annotationCallback}
+                              {screenshotCallback}/>
     </div>
 </div>

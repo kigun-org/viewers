@@ -3,6 +3,7 @@
     import type {ModelViewerElement} from "@google/model-viewer";
     import {onMount} from "svelte";
     import Toolbar from "$lib/common/Toolbar.svelte";
+    import type {ModelComponentProps} from "$lib/types.ts";
 
     let {
         modelURL,
@@ -11,23 +12,19 @@
         baseURL = '',
         screenshotCallback,
         annotationCallback
-    }: {
-        modelURL: string,
-        posterURL?: string,
-        annotations?: {}[],
-        baseURL: string,
-        screenshotCallback?: ((blob: Blob) => void),
-        annotationCallback?: ((annotations: {}[]) => Promise<void>)
-    } = $props();
+    }: ModelComponentProps = $props();
 
     let viewer: ModelViewerElement;
 
+    // svelte-ignore state_referenced_locally
     let annotationsList = $state(annotations);
 
+    // svelte-ignore state_referenced_locally
     let showPins = $state(annotationsList.length > 0 || !!annotationCallback);
 
     let showLabels = $state(true);
 
+    // svelte-ignore state_referenced_locally
     let showMenu = $state(!!annotationCallback);
 
     let editing = $state(false);

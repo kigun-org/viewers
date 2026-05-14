@@ -3,9 +3,15 @@
     import addScaleBar from './openseadragon-scalebar.js';
     import {onMount, tick} from "svelte";
     import Toolbar from "../common/Toolbar.svelte";
-    import {createOSDAnnotator, UserSelectAction} from "@annotorious/openseadragon";
+    import {
+        createOSDAnnotator,
+        UserSelectAction,
+        type ImageAnnotation,
+        type OpenSeadragonAnnotator
+    } from "@annotorious/openseadragon";
 
     import '@annotorious/openseadragon/annotorious-openseadragon.css';
+    import type {SlideComponentProps} from "$lib/types.ts";
 
     let {
         url,
@@ -13,23 +19,20 @@
         annotations = [],
         annotationCallback,
         screenshotCallback
-    }: {
-        url: string,
-        mpp: number,
-        annotations?: {}[],
-        screenshotCallback?: ((image: Blob) => void)
-        annotationCallback?: ((annotations: {}[]) => Promise<void>),
-    } = $props()
+    }: SlideComponentProps = $props()
 
     let viewer: OpenSeadragon.Viewer
     let viewerElement: HTMLDivElement
 
     let toolbarComponent: Toolbar
 
-    let annotationsList = $state(annotations);
+    // svelte-ignore state_referenced_locally
+    let annotationsList: ImageAnnotation[] = $state(annotations);
 
+    // svelte-ignore state_referenced_locally
     let showAnnotations = $state(annotationsList.length > 0 || !!annotationCallback);
 
+    // svelte-ignore state_referenced_locally
     let showMenu = $state(!!annotationCallback);
 
     let editing = $state(false);
@@ -43,13 +46,15 @@
 
     let loading = $state(true);
 
-    let anno;
+    let anno: OpenSeadragonAnnotator;
 
     function saveScreenshot() {
         if (screenshotCallback) {
             // viewer.scalebarInstance.getImageWithScalebarAsCanvas().toBlob((blob: Blob) => { /* ... */ })
-            viewer.drawer.canvas.toBlob((blob: Blob) => {
-                screenshotCallback(blob)
+            viewer.drawer.canvas.toBlob((blob: Blob | null) => {
+                if (blob) {
+                    screenshotCallback(blob)
+                }
             })
         }
     }
@@ -148,7 +153,9 @@
 
 
     onMount(() => {
-        addScaleBar(OpenSeadragon)
+        if (mpp) {
+            addScaleBar(OpenSeadragon)
+        }
 
         viewer = OpenSeadragon({
             element: viewerElement,
@@ -166,9 +173,11 @@
             showFullPageControl: false,
             gestureSettingsMouse: {clickToZoom: false, dblClickToZoom: true}
         })
-        viewer.scalebar({
-            pixelsPerMeter: 1e6 / mpp
-        })
+
+        if (mpp) {
+            viewer.scalebar({pixelsPerMeter: 1e6 / mpp})
+        }
+
         viewer.addHandler('open', () => {
             viewer.world.getItemAt(0).addHandler('fully-loaded-change', (ev: FullyLoadedChangeTiledImageEvent) => {
                 loading = !ev.fullyLoaded;
@@ -188,11 +197,11 @@
 
         anno.setAnnotations(annotationsList); // replace=false
 
-        anno.on('selectionChanged', (annotations) => {
+        anno.on('selectionChanged', (annotations: ImageAnnotation[]) => {
             selectedAnnotation = (annotations.length > 0) ? annotations[0] : undefined;
         });
 
-        anno.on('createAnnotation', (annotation) => {
+        anno.on('createAnnotation', (annotation: ImageAnnotation) => {
             annotation.bodies = [{value: annotationName}]
             annotationsList.push(annotation)
 
@@ -203,7 +212,7 @@
             viewer.gestureSettingsByDeviceType('mouse').dblClickToZoom = !drawing
         });
 
-        anno.on('updateAnnotation', (annotation, previous) => {
+        anno.on('updateAnnotation', (annotation: ImageAnnotation, previous: ImageAnnotation) => {
             const index = annotationsList.indexOf(previous)
             if (index > -1) {
                 annotationsList[index] = annotation;
@@ -215,7 +224,7 @@
                 anno.setUserSelectAction(userSelectAction)
                 loading = true;
 
-                annotationCallback(annotationsList).then((updatedAnnotations) => {
+                annotationCallback(annotationsList).then((_updatedAnnotations) => {
                     if (previousUserSelectAction === UserSelectAction.NONE) {
                         userSelectAction = UserSelectAction.NONE
                     } else {
@@ -227,8 +236,8 @@
             }
         });
 
-        anno.on('deleteAnnotation', (annotation) => {
-            const index = annotationsList.findIndex(a => a.id === annotation.id);
+        anno.on('deleteAnnotation', (annotation: ImageAnnotation) => {
+            const index = annotationsList.findIndex((a: ImageAnnotation) => a.id === annotation.id);
             if (index > -1) {
                 annotationsList.splice(index, 1);
             }
@@ -238,7 +247,7 @@
                 anno.setUserSelectAction(userSelectAction)
                 loading = true;
 
-                annotationCallback(annotationsList).then((updatedAnnotations) => {
+                annotationCallback(annotationsList).then((_updatedAnnotations) => {
                     userSelectAction = UserSelectAction.EDIT
                     anno.setUserSelectAction(userSelectAction)
                     loading = false;
@@ -316,16 +325,16 @@
                     {/if}
                 </div>
                 {#if annotationCallback && editing}
-                <!--    <button class="k-btn k-btn-sm k-btn-square k-btn-outline"-->
-                <!--            title="Edit annotation" aria-label="Edit annotation"-->
-                <!--            onclick={() => editAnnotation(index)}-->
-                <!--            disabled={loading}>-->
-                <!--        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">-->
-                <!--            <path fill="none" stroke="currentColor" stroke-linecap="round"-->
-                <!--                  stroke-linejoin="round" stroke-width="2"-->
-                <!--                  d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zm9.5-13.5l4 4"/>-->
-                <!--        </svg>-->
-                <!--    </button>-->
+                    <!--    <button class="k-btn k-btn-sm k-btn-square k-btn-outline"-->
+                    <!--            title="Edit annotation" aria-label="Edit annotation"-->
+                    <!--            onclick={() => editAnnotation(index)}-->
+                    <!--            disabled={loading}>-->
+                    <!--        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">-->
+                    <!--            <path fill="none" stroke="currentColor" stroke-linecap="round"-->
+                    <!--                  stroke-linejoin="round" stroke-width="2"-->
+                    <!--                  d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16zm9.5-13.5l4 4"/>-->
+                    <!--        </svg>-->
+                    <!--    </button>-->
                     <button class="k-btn k-btn-sm k-btn-square k-btn-outline k-btn-error"
                             title="Delete annotation" aria-label="Delete annotation"
                             onclick={() => deleteAnnotation(index)}

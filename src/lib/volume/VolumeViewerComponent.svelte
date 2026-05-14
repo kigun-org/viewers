@@ -15,29 +15,21 @@
     import Window3D from "./Window3D.svelte";
     import vtkImageData from "@kitware/vtk.js/Common/DataModel/ImageData.js";
     import vtkDataArray from "@kitware/vtk.js/Common/Core/DataArray.js";
+    import type {VolumeComponentProps} from "$lib/types.ts";
 
     let window3D = $state()
     let windowAxial = $state()
     let windowCoronal = $state()
     let windowSagittal = $state()
 
-    
-    /**
-     * @typedef {Object} Props
-     * @property {any} [models] - A list of resources to load; can be of type VOLUME or MODEL
-     * @property {any} volume
-     * @property {any} [screenshotCallback]
-     * @property {any} [startMaximized] - Should four panels (3D + orthogonal views) be shown on start up? default is true if showing a volume
-     */
-
-    /** @type {Props} */
     let {
         models = $bindable([]),
         volume = $bindable(),
-        screenshotCallback = null,
+        screenshotCallback,
         startMaximized = false
-    } = $props();
+    }: VolumeComponentProps = $props();
 
+    // svelte-ignore state_referenced_locally
     let maximized = $state.raw((startMaximized || volume === undefined) ? ViewMode.THREE_D : null)
 
     /* Only show 2D views if viewing a volume */
