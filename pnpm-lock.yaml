@@ -24,8 +24,8 @@ importers:
         specifier: ^1.6.1
         version: 1.6.1
       '@kitware/vtk.js':
-        specifier: ^35.14.4
-        version: 35.14.4(@babel/preset-env@7.29.5(@babel/core@7.29.0))(autoprefixer@10.5.0(postcss@8.5.14))(wslink@2.5.0)
+        specifier: ^35.15.1
+        version: 35.15.1(@babel/preset-env@7.29.5(@babel/core@7.29.0))(autoprefixer@10.5.0(postcss@8.5.14))(wslink@2.5.0)
       '@types/openseadragon':
         specifier: ^5.0.2
         version: 5.0.2
@@ -52,7 +52,7 @@ importers:
         specifier: ^2.5.7
         version: 2.5.7(svelte@5.55.5)(typescript@6.0.3)
       '@sveltejs/vite-plugin-svelte':
-        specifier: ^7.1.1
+        specifier: ^7.1.2
         version: 7.1.2(svelte@5.55.5)(vite@8.0.11(@types/node@25.6.2)(jiti@1.21.7))
       autoprefixer:
         specifier: ^10.5.0
@@ -662,8 +662,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kitware/vtk.js@35.14.4':
-    resolution: {integrity: sha512-bSD0VtqjTXoGgvpzbLRv6MbnxPXDi+36U/2qWrfyEORVD2GSgdfrr+upIho6kSAUhgjYHCEuFeVApUadfWpTUQ==}
+  '@kitware/vtk.js@35.15.1':
+    resolution: {integrity: sha512-07W3kKh5/JCqPWusYbdsOlu/EluWkB/k0VRQU4OlXw3MM+BZkeYejEJvmcafB/iqTCduOMjkxiufcE5cctq2cw==}
     hasBin: true
     peerDependencies:
       '@babel/preset-env': ^7.17.10
@@ -3555,7 +3555,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@kitware/vtk.js@35.14.4(@babel/preset-env@7.29.5(@babel/core@7.29.0))(autoprefixer@10.5.0(postcss@8.5.14))(wslink@2.5.0)':
+  '@kitware/vtk.js@35.15.1(@babel/preset-env@7.29.5(@babel/core@7.29.0))(autoprefixer@10.5.0(postcss@8.5.14))(wslink@2.5.0)':
     dependencies:
       '@babel/preset-env': 7.29.5(@babel/core@7.29.0)
       '@types/webxr': 0.5.24
