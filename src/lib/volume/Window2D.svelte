@@ -23,7 +23,7 @@
 
     import {onMount} from 'svelte'
 
-    import {ViewMode} from "./ViewMode";
+    import {ViewMode} from "./ViewMode.js";
     import ToolbarLocal from "./ToolbarLocal.svelte";
     import vtkMath from "@kitware/vtk.js/Common/Core/Math.js";
 

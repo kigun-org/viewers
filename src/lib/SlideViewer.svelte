@@ -1,7 +1,7 @@
 <script lang="ts">
     import "./tailwind.css";
 
-    import ViewerComponent from "./slide/ViewerComponent.svelte";
+    import SlideViewerComponent from "./slide/SlideViewerComponent.svelte";
     import {onMount} from "svelte";
 
     let {
@@ -32,11 +32,11 @@
 <div class="viewers" style="aspect-ratio: 4 / 3">
     <div bind:this={wrapper} class="k-relative k-h-full k-bg-base-200">
         {#if viewerVisible}
-            <ViewerComponent url={resource.url}
-                             mpp={resource.params?.mpp}
-                             annotations={resource.params?.annotations}
-                             annotationCallback={annotationCallback}
-                             screenshotCallback={onscreenshot} />
+            <SlideViewerComponent url={resource.url}
+                                  mpp={resource.params?.mpp}
+                                  annotations={resource.params?.annotations}
+                                  annotationCallback={annotationCallback}
+                                  screenshotCallback={onscreenshot} />
         {/if}
     </div>
 </div>

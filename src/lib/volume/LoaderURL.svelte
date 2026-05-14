@@ -3,9 +3,9 @@
     import vtkSTLReader from "@kitware/vtk.js/IO/Geometry/STLReader.js";
     import vtkPLYReader from "@kitware/vtk.js/IO/Geometry/PLYReader.js";
 
-    import {convertNRRDtoItk} from "./Viewer/nrrdUtils.js";
+    import {convertNRRDtoItk} from "./nrrdUtils.js";
     import {convertItkToVtkImage} from "@kitware/vtk.js/Common/DataModel/ITKHelper.js";
-    import {convertTIFFtoItk} from "./Viewer/tiffUtils.js";
+    import {convertTIFFtoItk} from "./tiffUtils.js";
     import {onMount} from "svelte";
 
     let {

@@ -2,9 +2,9 @@
 <script lang="ts">
     import "./tailwind.css";
 
-    import ViewerComponent from "./volume/Viewer/ViewerComponent.svelte";
+    import VolumeViewerComponent from "./volume/VolumeViewerComponent.svelte";
     import LoaderURL from "./volume/LoaderURL.svelte";
-    import ErrorMessage from "./volume/Viewer/ErrorMessage.svelte";
+    import ErrorMessage from "./volume/ErrorMessage.svelte";
 
     let {
         resources = [],
@@ -164,7 +164,7 @@
         </div>
     {:else if status === ViewerState.Ready}
         <div class="k-relative k-h-full k-bg-base-200">
-            <ViewerComponent bind:models={models} bind:volume={volume} {startMaximized} {screenshotCallback}/>
+            <VolumeViewerComponent bind:models={models} bind:volume={volume} {startMaximized} {screenshotCallback}/>
         </div>
     {:else if status === ViewerState.Error}
         <div class="k-flex k-h-full k-flex-col k-items-center k-justify-center k-gap-2 k-p-8 k-bg-red-100">
