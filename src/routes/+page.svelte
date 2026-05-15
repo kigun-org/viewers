@@ -6,10 +6,14 @@
     import ModelViewer from "$lib/ModelViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
     import {type Resource, ResourceType} from "$lib/types.ts";
+    import BaseLoader from "$lib/base/BaseLoader.svelte";
+    import ModelViewer2 from "$lib/ModelViewer2.svelte";
+    import BaseViewer from "$lib/base/BaseLoader.svelte";
+    import SlideViewer2 from "$lib/SlideViewer2.svelte";
 
-    enum TabState {Volume, Model, Slide, Map, DICOM, PDF}
+    enum TabState {Base, Volume, Model, Slide, Map, DICOM, PDF}
 
-    let status: TabState = $state(TabState.Model)
+    let status: TabState = $state(TabState.Base)
 
     let model1: Resource = {
         type: ResourceType.MODEL,
@@ -340,10 +344,10 @@
 
     function demoScreenshot(imageBlob: Blob) {
         return new Promise<boolean>((resolve, reject) => {
-            imageSources = [...imageSources, URL.createObjectURL(imageBlob)]
             setTimeout(() => {
+                imageSources = [...imageSources, URL.createObjectURL(imageBlob)]
                 resolve(true)
-            }, 1000)
+            }, 1_500)
         })
     }
 
@@ -376,7 +380,11 @@
     <h1 class="title mb-4">Viewers Demo</h1>
 
     <nav class="nav nav-tabs nav-fill">
-        <button aria-current="page" class="nav-link" class:active={status === TabState.Volume}
+        <button class="nav-link" aria-current="page" class:active={status === TabState.Base}
+                onclick={() => status = TabState.Base}>
+            Base
+        </button>
+        <button class="nav-link" class:active={status === TabState.Volume}
                 onclick={() => { status = TabState.Volume; selectedResources = undefined }}>
             Volume
         </button>
@@ -404,7 +412,10 @@
 
     <div class="root">
         <div class="m-4">
-            {#if status === TabState.Volume}
+            {#if status === TabState.Base}
+<!--                <ModelViewer2 screenshotCallback={demoScreenshot}/>-->
+                <SlideViewer2 screenshotCallback={demoScreenshot}/>
+            {:else if status === TabState.Volume}
                 {#if selectedResources}
                     <VolumeViewer resources={selectedResources}
                                   clickToLoad={false}

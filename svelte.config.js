@@ -10,6 +10,9 @@ const config = {
 	compilerOptions: {
 		compatibility: {
 			componentApi: 4
+		},
+		experimental: {
+			async: true
 		}
 	},
 
