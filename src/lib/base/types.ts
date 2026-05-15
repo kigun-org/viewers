@@ -4,6 +4,6 @@ export type ToolbarAction = {
     hidden?: boolean;
     active?: boolean;
     disabled?: boolean;
-    onclick: () => Promise<boolean>;
+    onclick: () => void;
     icon: string;
 }
