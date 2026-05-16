@@ -25,6 +25,7 @@
         drawingPolygon = $bindable(false),
 
         onLoaded,
+        onSelectionChanged,
         onAnnotationAdded,
         onAnnotationUpdated,
         onAnnotationDeleted
@@ -39,6 +40,7 @@
         drawingPolygon?: boolean,
 
         onLoaded?: () => void,
+        onSelectionChanged?: (selected: Annotation[]) => void,
         onAnnotationAdded?: (a: Annotation) => Promise<void>,
         onAnnotationUpdated?: (a: Annotation) => Promise<void>,
         onAnnotationDeleted?: (a: Annotation) => Promise<void>,
@@ -59,7 +61,6 @@
     let anno: OpenSeadragonAnnotator = $state.raw()
 
     let userSelectAction: UserSelectAction = $state(UserSelectAction.NONE)
-    let selectedAnnotation = $state(undefined)
 
     export function zoomIn() {
         internalViewer?.singleZoomInAction()
@@ -157,51 +158,21 @@
             }
         });
 
-        anno.on('selectionChanged', (selected: ImageAnnotation[]) => {
-            selectedAnnotation = (selected.length > 0) ? selected[0] : undefined;
-        });
+        if (onSelectionChanged) {
+            anno.on('selectionChanged', onSelectionChanged)
+        }
 
         anno.on('createAnnotation', async (annotation: ImageAnnotation) => {
             await onAnnotationAdded?.(annotation)
-            // anno.cancelSelected()
         });
 
         anno.on('updateAnnotation', async (annotation: ImageAnnotation, previous: ImageAnnotation) => {
             await onAnnotationUpdated?.(annotation)
-            // const previousUserSelectAction = userSelectAction
-            // userSelectAction = UserSelectAction.NONE
-            // // anno.setUserSelectAction(userSelectAction)
-            //
-            // annotationCallback(annotationsList).then((_updatedAnnotations) => {
-            //     if (previousUserSelectAction === UserSelectAction.NONE) {
-            //         userSelectAction = UserSelectAction.NONE
-            //     } else {
-            //         userSelectAction = UserSelectAction.EDIT
-            //     }
-            // //     anno.setUserSelectAction(userSelectAction)
-            // })
         });
 
         anno.on('deleteAnnotation', async (annotation: ImageAnnotation) => {
             await onAnnotationDeleted?.(annotation)
-        //     if (annotationCallback) {
-        //         userSelectAction = UserSelectAction.NONE
-        //
-        //         annotationCallback(annotationsList).then((_updatedAnnotations) => {
-        //             userSelectAction = UserSelectAction.EDIT
-        //         })
-        //     }
         });
-
-
-        // anno.on('clickAnnotation', (annotation, originalEvent) => {
-        //     console.log('Annotation clicked: ' + annotation.id);
-        // });
-
-        // anno.setUser(user);
-
-        // Fits the OpenSeadragon viewer to the bounds of the given annotation.
-        // anno.fitBounds(arg, opts?);
     })
 </script>
 

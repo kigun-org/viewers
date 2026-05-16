@@ -35,6 +35,8 @@
     let drawingPolygon = $state(false);
     let annotationName: string | null = $state("");
 
+    let selectedAnnotation = $state();
+
     const actions: ToolbarAction[][] = $derived([
         [
             {
@@ -126,6 +128,10 @@
     }
 
 
+    function selectionChanged(selected: Annotation[]) {
+        selectedAnnotation = (selected.length > 0) ? selected[0] : undefined
+    }
+
     async function annotationAdded(annotation: Annotation) {
         loading = true
         drawing = false
@@ -201,6 +207,10 @@
         }
     }
 
+    function deleteSelectedAnnotation() {
+        deleteAnnotation(selectedAnnotation)
+    }
+
     async function annotationDeleted(annotation: Annotation) {
         const index = annotations.findIndex((x) => x.id === annotation.id)
         if (index > -1) {
@@ -225,15 +235,8 @@
             loading = false
         }
     }
-
-    // function deleteSelectedAnnotation() {
-        // if (confirm("Are you sure you want to delete the annotation?")) {
-        //     anno.removeAnnotation(selectedAnnotation)
-        // }
-    // }
 </script>
 
-<!--SA:{showAnnotations}|E:{editing}|D:{drawing}|DP:{drawingPolygon}|AN:{annotationName}-->
 <div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-bg-base-200 k-h-full">
         <Container {actions} {loading} onScreenshot={screenshot}
@@ -247,14 +250,14 @@
                             onAnnotationUpdated={annotationUpdated}
                             onAnnotationDeleted={annotationDeleted}
                             onLoaded={viewerLoaded}
+                            onSelectionChanged={selectionChanged}
                             {showAnnotations}
             />
 
             {#snippet menu()}
                 <ul class="k-flex k-flex-col k-gap-1">
-                    {#each annotations as annotation}
+                    {#each annotations as annotation (annotation.id)}
                         <li>
-                            <!-- {#if annotationCallback && editing} -->
                             <AnnotationMenuItem {annotation} {loading}
                                                 onEdit={editAnnotation}
                                                 onDelete={deleteAnnotation}/>
@@ -318,17 +321,16 @@
                             </svg>
                             Add rectangle
                         </button>
-
-<!--                        <button class="k-btn k-btn-sm k-btn-square k-btn-error k-w-full k-mt-2"-->
-<!--                                onclick={deleteSelectedAnnotation}-->
-<!--                                disabled={loading || !selectedAnnotation}>-->
-<!--                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">-->
-<!--                                <path fill="none" stroke="currentColor" stroke-linecap="round"-->
-<!--                                      stroke-linejoin="round" stroke-width="2"-->
-<!--                                      d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>-->
-<!--                            </svg>-->
-<!--                            Delete selected-->
-<!--                        </button>-->
+                        <button class="k-btn k-btn-sm k-btn-square k-btn-error k-w-full k-mt-2"
+                                onclick={deleteSelectedAnnotation}
+                                disabled={loading || !selectedAnnotation}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                                <path fill="none" stroke="currentColor" stroke-linecap="round"
+                                      stroke-linejoin="round" stroke-width="2"
+                                      d="M4 7h16m-10 4v6m4-6v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>
+                            </svg>
+                            Delete selected
+                        </button>
                     {/if}
                 {/if}
             {/snippet}
