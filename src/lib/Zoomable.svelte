@@ -1,9 +1,8 @@
 <script lang="ts">
     import Container from "$lib/base/Container.svelte";
-    import type {ToolbarAction} from "$lib/base/types.ts";
+    import type {Annotation, ToolbarAction} from "$lib/base/types.ts";
     import AnnotationMenuItem from "$lib/base/AnnotationMenuItem.svelte";
     import ZoomableViewer from "$lib/zoomable/ZoomableViewer.svelte";
-    import type {Annotation} from "$lib/base/types.ts";
 
     let {
         screenshotCallback
@@ -12,11 +11,13 @@
     } = $props();
 
     let annotationsList: Annotation[] = $state([
-        { id: crypto.randomUUID(), body: { value: "First" }},
-        { id: crypto.randomUUID(), body: { value: "Second but really long long long title..." }}
+        {id: crypto.randomUUID(), body: {value: "First"}},
+        {id: crypto.randomUUID(), body: {}},
+        {id: crypto.randomUUID(), body: {value: "Second but really long long long title..."}}
     ]);
 
-    let annotationCallback = $state(false);
+    let annotationCallback = $state(() => {
+    });
 
     let showLabels: boolean = $state(true)
     let showPins: boolean = $state(annotationsList.length > 0 || !!annotationCallback);
@@ -117,13 +118,15 @@
 
 <div class="viewers" style="aspect-ratio: 4 / 3; width: 48rem; height: 36rem">
     <div class="k-relative k-bg-base-200 k-h-full">
-        <Container {loading} {actions} screenshotCallback={screenshotCallback}
+        <Container {actions} {loading} screenshotCallback={screenshotCallback}
                    showMenuButton={(annotationsList.length > 0 || annotationCallback) && showPins}>
             <ZoomableViewer bind:this={viewer}
                             onAnnotationAdded={annotationAdded}
                             onAnnotationUpdated={annotationUpdated}
                             onAnnotationRemoved={annotationRemoved}
                             onLoaded={viewerLoaded}
+                            {showLabels}
+                            {showPins}
             />
 
             {#snippet menu()}
@@ -131,10 +134,15 @@
                     {#each annotationsList as annotation}
                         <li>
                             <AnnotationMenuItem {annotation} {loading}
-                                                onEdit={editAnnotation} onDelete={deleteAnnotation} />
+                                                onEdit={editAnnotation}
+                                                onDelete={deleteAnnotation}/>
                         </li>
                     {:else}
-                        <li>No annotations.</li>
+                        <li>
+                            <div class="k-italic k-text-center k-text-base-content/70 k-h-10 k-py-2.5">
+                                No annotations
+                            </div>
+                        </li>
                     {/each}
                 </ul>
             {/snippet}

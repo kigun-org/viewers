@@ -9,7 +9,7 @@
         children,
 
         loading = false,
-        screenshotCallback,
+        onScreenshot,
         actions,
 
         showMenuButton = menu !== undefined,
@@ -19,7 +19,7 @@
         children: Snippet,
 
         loading?: boolean,
-        screenshotCallback?: (image: Blob) => Promise<boolean>,
+        onScreenshot?: () => Promise<void>,
         actions?: ToolbarAction[][],
 
         showMenuButton?: boolean,
@@ -29,17 +29,17 @@
     let errorMessage: string | undefined = $state()
 </script>
 
-<div class="k-h-full k-card k-relative k-bg-lime-200/30">
+<div class="k-h-full k-card k-relative">
     {@render children()}
 
     <Toolbar loading={loading} error={!!errorMessage}
              showMenuButton={showMenuButton} bind:menuVisible={menuVisible}
-             screenshotCallback={screenshotCallback}
+             onScreenshot={onScreenshot}
              {actions} />
 
-    {#if showMenuButton && menuVisible && menu}
-        <div transition:blur={{duration: 150}} class="k-absolute k-top-14 k-right-4 k-bg-base-100/85 k-p-3 k-rounded-lg">
-            {@render menu()}
+    {#if showMenuButton && menuVisible}
+        <div transition:blur={{duration: 150}} class="k-absolute k-top-14 k-right-4 k-w-72 k-bg-base-100/85 k-p-2 k-rounded-lg">
+            {@render menu?.()}
         </div>
     {/if}
 

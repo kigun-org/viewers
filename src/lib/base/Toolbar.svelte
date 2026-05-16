@@ -9,7 +9,7 @@
         error = false,
         showMenuButton = false,
         menuVisible = $bindable(false),
-        screenshotCallback,
+        onScreenshot,
         actions = []
     }: {
         transparent?: boolean,
@@ -17,20 +17,19 @@
         error?: boolean,
         showMenuButton?: boolean,
         menuVisible?: boolean,
-        screenshotCallback?: (image: Blob) => Promise<boolean>
+        onScreenshot?: () => Promise<void>
         actions?: ToolbarAction[][]
     } = $props()
 
     let screenshotPending = $state(false)
 
-    async function onscreenshot() {
-        if (screenshotCallback) {
+    async function screenshot() {
+        if (onScreenshot) {
             screenshotPending = true
 
             await tick()
 
-            const result = await screenshotCallback(new Blob())
-            console.log(result)
+            await onScreenshot()
 
             await settled()
 
@@ -80,11 +79,11 @@
         </div>
     {/each}
 
-    {#if screenshotCallback}
+    {#if onScreenshot}
         <button title="Take screenshot" aria-label="Take screenshot"
                 class="k-btn k-btn-sm k-btn-square k-btn-primary"
                 disabled={screenshotPending || loading || error}
-                onclick={onscreenshot}>
+                onclick={screenshot}>
             {#if screenshotPending}
                 <span in:blur class="k-loading k-loading-spinner k-loading-sm"></span>
             {:else}

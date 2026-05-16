@@ -1,9 +1,12 @@
 <script lang="ts">
     import type {Annotation} from '$lib/base/types.ts';
     import {onMount} from "svelte";
+    import type {ModelViewerElement} from "@google/model-viewer";
 
     let {
         annotations = [],
+        showPins = true,
+        showLabels = true,
 
         onLoaded,
 
@@ -12,6 +15,8 @@
         onAnnotationRemoved,
     }: {
         annotations?: Annotation[],
+        showPins?: boolean,
+        showLabels?: boolean,
 
         onLoaded?: () => void,
 
@@ -19,6 +24,19 @@
         onAnnotationUpdated?: (a: Annotation) => void,
         onAnnotationRemoved?: (a: Annotation) => void,
     } = $props()
+
+
+    const baseURL = '/extra';
+
+    let modelURL = "/examples/ar_models/Astronaut.glb"
+
+    let posterURL; // = "/examples/ar_models/poster-astronaut.webp";
+
+    let editing = false;
+
+
+    let internalViewer;
+
 
     export function zoomIn() {
         console.log("Zooming in...")
@@ -33,38 +51,108 @@
     }
 
     export function addAnnotation(annotation: Annotation) {
-        if (onAnnotationAdded) {
-            onAnnotationAdded(annotation)
-        }
+        onAnnotationAdded?.(annotation)
     }
 
     export function updateAnnotation(annotation: Annotation) {
-        if (onAnnotationUpdated) {
-            onAnnotationUpdated(annotation)
-        }
+        onAnnotationUpdated?.(annotation)
     }
 
     export function removeAnnotation(annotation: Annotation) {
-        if (onAnnotationRemoved) {
-            onAnnotationRemoved(annotation)
-        }
+        onAnnotationRemoved?.(annotation)
     }
 
     onMount(() => {
-        if (onLoaded) {
-            setTimeout(onLoaded, 1_000);
-        }
+        const modelViewer: ModelViewerElement = customElements.get('model-viewer');
+        modelViewer!.dracoDecoderLocation = `${baseURL}/draco@1.5.6/`
+        modelViewer!.ktx2TranscoderLocation = `${baseURL}/basis-universal@2021-04-15-ba1c3e4/`
+        modelViewer!.meshoptDecoderLocation = `${baseURL}/meshoptimizer@0.25.0/meshopt_decoder.js`
+        modelViewer!.lottieLoaderLocation = `${baseURL}/lottie-loader/js/LottieLoader.js`
+
+        internalViewer.addEventListener('click', (e) => {
+            const model = internalViewer.positionAndNormalFromPoint(e.clientX, e.clientY)
+            if (editing && model !== null) {
+                const label = prompt("Please enter annotation name", "")
+
+                if (label !== null) {
+                    const annotationID = crypto.randomUUID()
+
+                    addAnnotation({
+                        id: annotationID,
+                        bodies: [
+                            {
+                                id: crypto.randomUUID(),
+                                annotation: annotationID,
+                                purpose: 'identifying',
+                                value: label
+                            }
+                        ],
+                        target: {
+                            annotation: annotationID,
+                            selector: {
+                                normal: model.normal.toString(),
+                                position: model.position.toString(),
+                            }
+                        }
+                    })
+                }
+                editing = false;
+            }
+        })
+
+        internalViewer.addEventListener('load', () => {
+            onLoaded?.()
+        })
     })
 </script>
 
-<div class="testarea k-h-full k-bg-blue-300"></div>
+<model-viewer ar ar-modes="webxr scene-viewer quick-look"
+              bind:this={internalViewer}
+              camera-controls disable-tap
+              shadow-intensity="1"
+              src={modelURL}
+              poster={posterURL}
+              tone-mapping="neutral">
+    <div slot="progress-bar"></div>
+</model-viewer>
 
 <style>
-    .testarea {
-        background-color: #e5e5f7;
-        opacity: 0.8;
-        background-image:  linear-gradient(30deg, #444cf7 12%, transparent 12.5%, transparent 87%, #444cf7 87.5%, #444cf7), linear-gradient(150deg, #444cf7 12%, transparent 12.5%, transparent 87%, #444cf7 87.5%, #444cf7), linear-gradient(30deg, #444cf7 12%, transparent 12.5%, transparent 87%, #444cf7 87.5%, #444cf7), linear-gradient(150deg, #444cf7 12%, transparent 12.5%, transparent 87%, #444cf7 87.5%, #444cf7), linear-gradient(60deg, #444cf777 25%, transparent 25.5%, transparent 75%, #444cf777 75%, #444cf777), linear-gradient(60deg, #444cf777 25%, transparent 25.5%, transparent 75%, #444cf777 75%, #444cf777);
-        background-size: 20px 35px;
-        background-position: 0 0, 0 0, 10px 18px, 10px 18px, 0 0, 10px 18px;
+    model-viewer {
+        height: 100%;
+        width: 100%;
+
+        :global(.k-hotspot) {
+            display: block;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            border: none;
+            background-color: oklch(var(--a));
+            box-sizing: border-box;
+            pointer-events: none;
+
+            :global(.k-annotation) {
+                background-color: oklch(var(--b1) / 0.9);
+                color: oklch(var(--bc));
+                position: absolute;
+                transform: translate(10px, 10px);
+                border-radius: 10px;
+                padding: 10px;
+                transition: 0.2s;
+            }
+
+            &:not([data-visible]) {
+                opacity: 0.4;
+
+                :global(.k-annotation) {
+                    opacity: 0;
+                }
+            }
+        }
+    }
+
+    /* This keeps child nodes hidden while the element loads */
+    :not(:defined) > * {
+        display: none;
     }
 </style>

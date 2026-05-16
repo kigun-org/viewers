@@ -6,6 +6,7 @@
     import ModelViewer from "$lib/ModelViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
     import {type Resource, ResourceType} from "$lib/types.ts";
+    import Model from "$lib/Model.svelte";
     import Zoomable from "$lib/Zoomable.svelte";
 
     enum TabState {Base, Volume, Model, Slide, Map, DICOM, PDF}
@@ -174,19 +175,17 @@
     const astronautAnnotations = [
         {
             id: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-            bodies: [
-                {
-                    id: '5883e985-5b62-412b-b114-471b8b77c48d',
-                    annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-                    purpose: 'identifying',
-                    value: 'Red button (Left)',
-                    creator: {
-                        id: 'mihai',
-                        name: 'Mihai'
-                    },
-                    created: new Date('2023-08-23T10:30:00Z')
-                }
-            ],
+            body: {
+                id: '5883e985-5b62-412b-b114-471b8b77c48d',
+                annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+                purpose: 'identifying',
+                value: 'Red button (Left)',
+                creator: {
+                    id: 'mihai',
+                    name: 'Mihai'
+                },
+                created: new Date('2023-08-23T10:30:00Z')
+            },
             target: {
                 annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
                 selector: {
@@ -344,7 +343,7 @@
             setTimeout(() => {
                 imageSources = [...imageSources, URL.createObjectURL(imageBlob)]
                 resolve(true)
-            }, 1_500)
+            }, 500)
         })
     }
 
@@ -410,8 +409,10 @@
     <div class="root">
         <div class="m-4">
             {#if status === TabState.Base}
-                <Zoomable screenshotCallback={demoScreenshot}/>
-<!--                <Model screenshotCallback={demoScreenshot}/>-->
+                <Model resource={astronautModel}
+                       annotations={astronautAnnotations}
+                       screenshotCallback={demoScreenshot} />
+<!--                <Zoomable screenshotCallback={demoScreenshot}/>-->
             {:else if status === TabState.Volume}
                 {#if selectedResources}
                     <VolumeViewer resources={selectedResources}
