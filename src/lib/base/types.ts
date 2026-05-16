@@ -18,5 +18,12 @@ export type Annotation = {
     selector?: {},
     body?: {
         value?: string
-    }
+    },
+
+    creator?: {
+        id: number,
+        username: string,
+    },
+    created?: string,
+    modified?: string,
 }

@@ -8,7 +8,7 @@
         baseURL = '',
 
         annotations = [],
-        showPins = true,
+        showAnnotations = true,
         showLabels = true,
         editing = $bindable(false),
 
@@ -20,7 +20,7 @@
         baseURL?: string,
 
         annotations?: Annotation[],
-        showPins?: boolean,
+        showAnnotations?: boolean,
         showLabels?: boolean,
         editing?: boolean,
 
@@ -53,7 +53,7 @@
             }
         }
 
-        if (showPins && annotations && annotations.length > 0) {
+        if (showAnnotations && annotations && annotations.length > 0) {
             for (const a of annotations) {
                 const button = document.createElement('button');
                 button.className = 'k-hotspot'

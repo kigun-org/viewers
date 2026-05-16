@@ -409,10 +409,11 @@
     <div class="root">
         <div class="m-4">
             {#if status === TabState.Base}
-                <Model resource={astronautModel}
-                       baseURL="/extra"
-                       screenshotCallback={demoScreenshot} />
-<!--                <Zoomable screenshotCallback={demoScreenshot}/>-->
+<!--                <Model resource={astronautModel}-->
+<!--                       baseURL="/extra"-->
+<!--                       screenshotCallback={demoScreenshot} />-->
+                <Zoomable resource={artResource}
+                          screenshotCallback={demoScreenshot}/>
             {:else if status === TabState.Volume}
                 {#if selectedResources}
                     <VolumeViewer resources={selectedResources}

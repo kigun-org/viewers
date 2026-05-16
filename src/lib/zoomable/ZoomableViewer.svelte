@@ -1,158 +1,218 @@
 <script lang="ts">
     import type {Annotation} from '$lib/base/types.ts';
     import {onMount} from "svelte";
-    import type {ModelViewerElement} from "@google/model-viewer";
+
+    import OpenSeadragon, {type FullyLoadedChangeTiledImageEvent} from 'openseadragon';
+    import addScaleBar from './openseadragon-scalebar.js';
+
+    import {
+        createOSDAnnotator,
+        UserSelectAction,
+        type ImageAnnotation,
+        type OpenSeadragonAnnotator
+    } from "@annotorious/openseadragon";
+    import '@annotorious/openseadragon/annotorious-openseadragon.css';
+    import {AnnotationAdapter} from "$lib/zoomable/adapter.js";
 
     let {
+        url,
+        mpp,
+
         annotations = [],
-        showPins = true,
-        showLabels = true,
+        showAnnotations = true,
+        editing = false,
+        drawing = $bindable(false),
+        drawingPolygon = $bindable(false),
 
         onLoaded,
-
         onAnnotationAdded,
         onAnnotationUpdated,
-        onAnnotationRemoved,
+        onAnnotationDeleted
     }: {
+        url: string,
+        mpp?: number,
+
         annotations?: Annotation[],
-        showPins?: boolean,
-        showLabels?: boolean,
+        showAnnotations?: boolean,
+        editing?: boolean,
+        drawing?: boolean,
+        drawingPolygon?: boolean,
 
         onLoaded?: () => void,
-
-        onAnnotationAdded?: (a: Annotation) => void,
-        onAnnotationUpdated?: (a: Annotation) => void,
-        onAnnotationRemoved?: (a: Annotation) => void,
+        onAnnotationAdded?: (a: Annotation) => Promise<void>,
+        onAnnotationUpdated?: (a: Annotation) => Promise<void>,
+        onAnnotationDeleted?: (a: Annotation) => Promise<void>,
     } = $props()
 
+    let imageAnnotations: ImageAnnotation[] = $derived.by(() => {
+        return annotations.map(a => {
+            return {
+                ...a,
+                target: { id: a.target, selector: a.selector }
+            }
+        })
+    })
 
-    const baseURL = '/extra';
+    let internalViewer: OpenSeadragon.Viewer
+    let viewerElement: HTMLDivElement
 
-    let modelURL = "/examples/ar_models/Astronaut.glb"
+    let anno: OpenSeadragonAnnotator = $state.raw()
 
-    let posterURL; // = "/examples/ar_models/poster-astronaut.webp";
-
-    let editing = false;
-
-
-    let internalViewer;
-
+    let userSelectAction: UserSelectAction = $state(UserSelectAction.NONE)
+    let selectedAnnotation = $state(undefined)
 
     export function zoomIn() {
-        console.log("Zooming in...")
+        internalViewer?.singleZoomInAction()
     }
 
     export function zoomOut() {
-        console.log("Zooming out...")
+        internalViewer?.singleZoomOutAction()
     }
 
     export function fitToWindow() {
-        console.log("Fiting to window...")
+        internalViewer?.viewport.goHome()
     }
 
-    export function addAnnotation(annotation: Annotation) {
-        onAnnotationAdded?.(annotation)
+    export function screenshot() {
+        return new Promise<Blob>((resolve) => {
+            internalViewer!.drawer.canvas.toBlob((blob: Blob | null) => {
+                if (blob) {
+                    resolve(blob)
+                }
+            })
+        })
     }
 
-    export function updateAnnotation(annotation: Annotation) {
-        onAnnotationUpdated?.(annotation)
-    }
+    $effect(() => {
+        anno?.setAnnotations(imageAnnotations)
+    })
 
-    export function removeAnnotation(annotation: Annotation) {
-        onAnnotationRemoved?.(annotation)
-    }
+    $effect(() => {
+        anno?.setVisible(showAnnotations)
+    })
+
+    $effect(() => {
+        if (!editing) {
+            userSelectAction = UserSelectAction.NONE
+            drawing = false
+        } else {
+            userSelectAction = UserSelectAction.EDIT
+        }
+    })
+
+    $effect(() => {
+        anno?.setUserSelectAction(userSelectAction)
+    })
+
+    $effect(() => {
+        anno?.setDrawingTool(drawingPolygon ? 'polygon' : 'rectangle')
+        anno?.setDrawingEnabled(drawing)
+
+        if (internalViewer) {
+            internalViewer.gestureSettingsByDeviceType('mouse').dblClickToZoom = !drawing
+        }
+    })
 
     onMount(() => {
-        const modelViewer: ModelViewerElement = customElements.get('model-viewer');
-        modelViewer!.dracoDecoderLocation = `${baseURL}/draco@1.5.6/`
-        modelViewer!.ktx2TranscoderLocation = `${baseURL}/basis-universal@2021-04-15-ba1c3e4/`
-        modelViewer!.meshoptDecoderLocation = `${baseURL}/meshoptimizer@0.25.0/meshopt_decoder.js`
-        modelViewer!.lottieLoaderLocation = `${baseURL}/lottie-loader/js/LottieLoader.js`
+        if (mpp) {
+            addScaleBar(OpenSeadragon)
+        }
 
-        internalViewer.addEventListener('click', (e) => {
-            const model = internalViewer.positionAndNormalFromPoint(e.clientX, e.clientY)
-            if (editing && model !== null) {
-                const label = prompt("Please enter annotation name", "")
+        internalViewer = OpenSeadragon({
+            element: viewerElement,
+            tileSources: url,
+            visibilityRatio: 0.7,
+            minZoomImageRatio: 1,
+            maxZoomPixelRatio: 1,
+            showNavigationControl: false,
+            showNavigator: true,
+            navigatorPosition: "BOTTOM_RIGHT",
+            navigatorBorderColor: 'transparent',
+            navigatorDisplayRegionColor: '#00d7c0',
+            gestureSettingsMouse: {clickToZoom: false, dblClickToZoom: true}
+        })
 
-                if (label !== null) {
-                    const annotationID = crypto.randomUUID()
+        if (mpp) {
+            internalViewer.scalebar({pixelsPerMeter: 1e6 / mpp})
+        }
 
-                    addAnnotation({
-                        id: annotationID,
-                        bodies: [
-                            {
-                                id: crypto.randomUUID(),
-                                annotation: annotationID,
-                                purpose: 'identifying',
-                                value: label
-                            }
-                        ],
-                        target: {
-                            annotation: annotationID,
-                            selector: {
-                                normal: model.normal.toString(),
-                                position: model.position.toString(),
-                            }
-                        }
-                    })
+        internalViewer.addHandler('open', () => {
+            internalViewer.world.getItemAt(0).addHandler('fully-loaded-change',
+                (ev: FullyLoadedChangeTiledImageEvent) => {
+                    if (ev.fullyLoaded) {
+                        onLoaded?.()
+                    }
                 }
-                editing = false;
-            }
+            )
         })
 
-        internalViewer.addEventListener('load', () => {
-            onLoaded?.()
-        })
+        anno = createOSDAnnotator(internalViewer, {
+            drawingEnabled: false,
+            userSelectAction: userSelectAction,
+            adapter: new AnnotationAdapter(),
+            style: {
+                stroke: "#00d7c0",
+                strokeWidth: 3,
+                // fillOpacity: 0.25
+            }
+        });
+
+        anno.on('selectionChanged', (selected: ImageAnnotation[]) => {
+            selectedAnnotation = (selected.length > 0) ? selected[0] : undefined;
+        });
+
+        anno.on('createAnnotation', async (annotation: ImageAnnotation) => {
+            await onAnnotationAdded?.(annotation)
+            // anno.cancelSelected()
+        });
+
+        anno.on('updateAnnotation', async (annotation: ImageAnnotation, previous: ImageAnnotation) => {
+            await onAnnotationUpdated?.(annotation)
+            // const previousUserSelectAction = userSelectAction
+            // userSelectAction = UserSelectAction.NONE
+            // // anno.setUserSelectAction(userSelectAction)
+            //
+            // annotationCallback(annotationsList).then((_updatedAnnotations) => {
+            //     if (previousUserSelectAction === UserSelectAction.NONE) {
+            //         userSelectAction = UserSelectAction.NONE
+            //     } else {
+            //         userSelectAction = UserSelectAction.EDIT
+            //     }
+            // //     anno.setUserSelectAction(userSelectAction)
+            // })
+        });
+
+        anno.on('deleteAnnotation', async (annotation: ImageAnnotation) => {
+            await onAnnotationDeleted?.(annotation)
+        //     if (annotationCallback) {
+        //         userSelectAction = UserSelectAction.NONE
+        //
+        //         annotationCallback(annotationsList).then((_updatedAnnotations) => {
+        //             userSelectAction = UserSelectAction.EDIT
+        //         })
+        //     }
+        });
+
+
+        // anno.on('clickAnnotation', (annotation, originalEvent) => {
+        //     console.log('Annotation clicked: ' + annotation.id);
+        // });
+
+        // anno.setUser(user);
+
+        // Fits the OpenSeadragon viewer to the bounds of the given annotation.
+        // anno.fitBounds(arg, opts?);
     })
 </script>
 
-<model-viewer ar ar-modes="webxr scene-viewer quick-look"
-              bind:this={internalViewer}
-              camera-controls disable-tap
-              shadow-intensity="1"
-              src={modelURL}
-              poster={posterURL}
-              tone-mapping="neutral">
-    <div slot="progress-bar"></div>
-</model-viewer>
+<div bind:this={viewerElement} style="min-height: 200px; aspect-ratio: 4 / 3; background-color: #1a1a1a"></div>
 
 <style>
-    model-viewer {
-        height: 100%;
-        width: 100%;
-
-        :global(.k-hotspot) {
-            display: block;
-            width: 16px;
-            height: 16px;
-            border-radius: 8px;
-            border: none;
-            background-color: oklch(var(--a));
-            box-sizing: border-box;
-            pointer-events: none;
-
-            :global(.k-annotation) {
-                background-color: oklch(var(--b1) / 0.9);
-                color: oklch(var(--bc));
-                position: absolute;
-                transform: translate(10px, 10px);
-                border-radius: 10px;
-                padding: 10px;
-                transition: 0.2s;
-            }
-
-            &:not([data-visible]) {
-                opacity: 0.4;
-
-                :global(.k-annotation) {
-                    opacity: 0;
-                }
-            }
-        }
+    :global(.openseadragon-container) {
+        background-color: oklch(96.1151% 0 0/1) !important;
     }
 
-    /* This keeps child nodes hidden while the element loads */
-    :not(:defined) > * {
-        display: none;
+    :global(.openseadragon-container .navigator) {
+        margin: 2.75rem 0.35rem 0 0 !important;
     }
 </style>

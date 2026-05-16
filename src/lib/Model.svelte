@@ -4,7 +4,7 @@
     import AnnotationMenuItem from "$lib/base/AnnotationMenuItem.svelte";
     import ModelViewer from "$lib/model/ModelViewer.svelte";
     import {settled, tick} from "svelte";
-    import type {Resource} from "$lib/types.js";
+    import type {Resource} from "$lib/types.ts";
 
     let {
         resource,
@@ -23,7 +23,7 @@
     let annotations: Annotation[] = $state(initialAnnotations);
 
     let showLabels: boolean = $state(true)
-    let showPins: boolean = $state(initialAnnotations.length > 0 || !!annotationURL);
+    let showAnnotations: boolean = $state(initialAnnotations.length > 0 || !!annotationURL);
 
     let viewer: ModelViewer | undefined = $state();
 
@@ -36,7 +36,7 @@
             {
                 name: showLabels ? "Hide labels" : "Show labels",
                 active: showLabels,
-                hidden: !showPins || annotations.length === 0,
+                hidden: !showAnnotations || annotations.length === 0,
                 onclick: () => showLabels = !showLabels,
                 icon: showLabels ?
                     `<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -46,11 +46,11 @@
                   d="M7 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10.52a1 1 0 0 0 .394-.081m1.86-2.137L21 12l-3.7-4.625A1 1 0 0 0 16.52 7H11M3 3l18 18"/>`
             },
             {
-                name: showPins ? "Hide pins" : "Show pins",
-                active: showPins,
+                name: showAnnotations ? "Hide pins" : "Show pins",
+                active: showAnnotations,
                 hidden: annotations.length === 0,
-                onclick: () => showPins = !showPins,
-                icon: showPins ?
+                onclick: () => showAnnotations = !showAnnotations,
+                icon: showAnnotations ?
                     `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/>
                         <path d="M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0"/>
@@ -176,18 +176,16 @@
 <div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-bg-base-200 k-h-full">
         <Container {actions} {loading} onScreenshot={screenshot}
-                   showMenuButton={(annotations.length > 0 || !!annotationURL) && showPins}>
-            <ModelViewer {annotations}
-                         {baseURL}
+                   showMenuButton={(annotations.length > 0 || !!annotationURL) && showAnnotations}>
+            <ModelViewer bind:this={viewer}
                          bind:editing={editing}
-                         bind:this={viewer}
                          modelURL={resource.url}
+                         posterURL={resource.poster}
+                         {baseURL}
+                         {annotations}
                          onAnnotationAdded={annotationAdded}
                          onLoaded={viewerLoaded}
-                         posterURL={resource.poster}
-                         {showLabels}
-                         {showPins}
-            />
+                         {showAnnotations} {showLabels}/>
 
             {#snippet menu()}
                 <ul class="k-flex k-flex-col k-gap-1">
