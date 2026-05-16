@@ -4,8 +4,11 @@ import {defineConfig} from 'vite';
 import {viteStaticCopy} from 'vite-plugin-static-copy'
 
 let entries = [
+    resolve(__dirname, 'src/lib/Model.svelte'),
+    resolve(__dirname, 'src/lib/Zoomable.svelte'),
+
     resolve(__dirname, 'src/lib/VolumeViewer.svelte'),
-    resolve(__dirname, 'src/lib/ModelViewer.svelte'),
+    // resolve(__dirname, 'src/lib/ModelViewer.svelte'),
     resolve(__dirname, 'src/lib/SlideViewer.svelte'),
     // resolve(__dirname, 'src/lib/MapViewer.svelte'),
     resolve(__dirname, 'src/lib/loaders/dicom/DICOMLoader.svelte'),

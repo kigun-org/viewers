@@ -116,7 +116,7 @@
     }
 </script>
 
-<div class="viewers" style="aspect-ratio: 4 / 3; width: 48rem; height: 36rem">
+<div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-bg-base-200 k-h-full">
         <Container {actions} {loading} screenshotCallback={screenshotCallback}
                    showMenuButton={(annotationsList.length > 0 || annotationCallback) && showPins}>

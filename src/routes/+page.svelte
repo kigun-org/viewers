@@ -410,7 +410,7 @@
         <div class="m-4">
             {#if status === TabState.Base}
                 <Model resource={astronautModel}
-                       annotations={astronautAnnotations}
+                       baseURL="/extra"
                        screenshotCallback={demoScreenshot} />
 <!--                <Zoomable screenshotCallback={demoScreenshot}/>-->
             {:else if status === TabState.Volume}

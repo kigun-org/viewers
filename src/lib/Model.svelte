@@ -8,21 +8,22 @@
 
     let {
         resource,
+        screenshotCallback,
         initialAnnotations = [],
-        screenshotCallback
+        annotationURL,
+        baseURL,
     }: {
         resource: Resource,
+        screenshotCallback?: (image: Blob) => Promise<boolean>,
         initialAnnotations?: Annotation[],
-        screenshotCallback?: (image: Blob) => Promise<boolean>
+        annotationURL?: string,
+        baseURL?: string,
     } = $props();
 
     let annotations: Annotation[] = $state(initialAnnotations);
 
-    let annotationCallback = $state(() => {
-    });
-
     let showLabels: boolean = $state(true)
-    let showPins: boolean = $state(annotations.length > 0 || !!annotationCallback);
+    let showPins: boolean = $state(initialAnnotations.length > 0 || !!annotationURL);
 
     let viewer: ModelViewer | undefined = $state();
 
@@ -70,7 +71,12 @@
         ],
     ])
 
-    function viewerLoaded() {
+    async function viewerLoaded() {
+        if (annotationURL) {
+            const response = await fetch(annotationURL)
+            annotations = await response.json()
+        }
+
         loading = false;
     }
 
@@ -87,10 +93,18 @@
 
         await tick()
 
-        annotations = await new Promise<Annotation[]>(resolve => setTimeout(() => {
-            annotations.push(annotation);
-            resolve(annotations)
-        }, 300))
+        const response = await fetch(annotationURL!, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": (<HTMLMetaElement>document.head.querySelector('meta[name="csrf-token"]'))?.content
+            },
+            body: JSON.stringify(annotation),
+        })
+        const newAnnotation = await response.json()
+
+        console.log(newAnnotation)
+        annotations.push(newAnnotation)
 
         await settled()
 
@@ -106,14 +120,24 @@
 
             await tick()
 
-            annotations = await new Promise<Annotation[]>(resolve => setTimeout(() => {
-                if (annotation.body) {
-                    annotation.body.value = label;
-                } else {
-                    annotation.body = { value: label };
-                }
-                resolve(annotations)
-            }, 300))
+
+            if (annotation.body) {
+                annotation.body.value = label;
+            } else {
+                annotation.body = {value: label};
+            }
+
+            const response = await fetch(`${annotationURL!}${annotation.id}/`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": (<HTMLMetaElement>document.head.querySelector('meta[name="csrf-token"]'))?.content
+                },
+                body: JSON.stringify(annotation),
+            })
+            const newAnnotation = await response.json()
+
+            console.log(newAnnotation)
 
             await settled()
 
@@ -129,10 +153,17 @@
 
                 await tick()
 
-                annotations = await new Promise<Annotation[]>(resolve => setTimeout(() => {
+                const response = await fetch(`${annotationURL!}${annotation.id}/`, {
+                    method: "DELETE",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": (<HTMLMetaElement>document.head.querySelector('meta[name="csrf-token"]'))?.content
+                    },
+                })
+
+                if (response.status === 204) {
                     annotations.splice(index, 1)
-                    resolve(annotations)
-                }, 300))
+                }
 
                 await settled()
 
@@ -142,20 +173,20 @@
     }
 </script>
 
-<div class="viewers" style="aspect-ratio: 4 / 3; width: 48rem; height: 36rem">
+<div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-bg-base-200 k-h-full">
         <Container {actions} {loading} onScreenshot={screenshot}
-                   showMenuButton={(annotations.length > 0 || annotationCallback) && showPins}>
-            <ModelViewer bind:this={viewer}
+                   showMenuButton={(annotations.length > 0 || !!annotationURL) && showPins}>
+            <ModelViewer {annotations}
+                         {baseURL}
+                         bind:editing={editing}
+                         bind:this={viewer}
                          modelURL={resource.url}
-                         posterURL={resource.poster}
-                         baseURL="/extra"
-                         {annotations}
-                         {showLabels}
-                         {showPins}
-                         {editing}
                          onAnnotationAdded={annotationAdded}
                          onLoaded={viewerLoaded}
+                         posterURL={resource.poster}
+                         {showLabels}
+                         {showPins}
             />
 
             {#snippet menu()}
@@ -175,7 +206,7 @@
                     {/each}
                 </ul>
 
-                {#if annotationCallback}
+                {#if annotationURL}
                     <button class="k-btn k-btn-sm k-btn-square k-w-full k-mt-2"
                             class:k-btn-neutral={!editing}
                             class:k-btn-accent={editing}

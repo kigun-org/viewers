@@ -1,7 +1,6 @@
 <script lang="ts">
     import type {Annotation} from '$lib/base/types.ts';
     import {onMount} from "svelte";
-    import type {ModelViewerElement} from "@google/model-viewer";
 
     let {
         modelURL,
@@ -11,7 +10,7 @@
         annotations = [],
         showPins = true,
         showLabels = true,
-        editing = false,
+        editing = $bindable(false),
 
         onLoaded,
         onAnnotationAdded,
@@ -29,7 +28,7 @@
         onAnnotationAdded?: (a: Annotation) => Promise<void>,
     } = $props()
 
-    let internalViewer: ModelViewerElement;
+    let internalViewer;
 
     async function addAnnotation(annotation: Annotation) {
         await onAnnotationAdded?.(annotation)
@@ -60,8 +59,8 @@
                 button.className = 'k-hotspot'
                 button.slot = `hotspot-${a.id.substring(0, 8)}`
                 button.dataset.visibilityAttribute = 'visible'
-                button.dataset.normal = a.target.selector.normal
-                button.dataset.position = a.target.selector.position
+                button.dataset.normal = a.selector.normal
+                button.dataset.position = a.selector.position
 
                 if (showLabels && a.body?.value && !editing) {
                     const label = document.createElement('div');
@@ -75,13 +74,15 @@
         }
     })
 
-    onMount(() => {
-        const modelViewer: ModelViewerElement = customElements.get('model-viewer');
+    import("@google/model-viewer").then(() => {
+        const modelViewer = customElements.get('model-viewer');
         modelViewer!.dracoDecoderLocation = `${baseURL}/draco@1.5.6/`
         modelViewer!.ktx2TranscoderLocation = `${baseURL}/basis-universal@2021-04-15-ba1c3e4/`
         modelViewer!.meshoptDecoderLocation = `${baseURL}/meshoptimizer@0.25.0/meshopt_decoder.js`
         modelViewer!.lottieLoaderLocation = `${baseURL}/lottie-loader/js/LottieLoader.js`
+    })
 
+    onMount(() => {
         internalViewer.addEventListener('click', (e) => {
             const model = internalViewer.positionAndNormalFromPoint(e.clientX, e.clientY)
             if (editing && model !== null) {
@@ -92,21 +93,19 @@
 
                     addAnnotation({
                         id: annotationID,
+                        motivation: 'identifying',
                         body: {
-                            id: crypto.randomUUID(),
-                            annotation: annotationID,
-                            purpose: 'identifying',
+                            // id: crypto.randomUUID(),
+                            // annotation: annotationID,
                             value: label
                         },
-                        target: {
-                            annotation: annotationID,
-                            selector: {
-                                normal: model.normal.toString(),
-                                position: model.position.toString(),
-                            }
+                        selector: {
+                            normal: model.normal.toString(),
+                            position: model.position.toString(),
                         }
                     })
                 }
+
                 editing = false;
             }
         })

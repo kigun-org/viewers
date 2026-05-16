@@ -19,7 +19,7 @@
     }
 </script>
 
-<div class="viewers" style="aspect-ratio: 4 / 3; width: 48rem; height: 36rem;">
+<div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-bg-base-200 k-h-full">
         {#if clickToLoad && !loadingStarted}
             <div class="k-h-full k-flex k-flex-col k-items-center k-justify-center k-gap-4">

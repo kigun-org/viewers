@@ -9,7 +9,13 @@ export type ToolbarAction = {
 }
 
 export type Annotation = {
-    id: string,
+    id: `${string}-${string}-${string}-${string}-${string}`,
+
+    // not required when creating new annotations (already present in request URL path)
+    target?: number,
+
+    motivation: 'identifying' | 'commenting',
+    selector?: {},
     body?: {
         value?: string
     }
