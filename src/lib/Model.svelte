@@ -81,10 +81,12 @@
     }
 
     async function screenshot() {
-        const imageBlob = await viewer?.screenshot()
+        if (screenshotCallback) {
+            const imageBlob = await viewer?.screenshot()
 
-        if (imageBlob) {
-            await screenshotCallback?.(imageBlob)
+            if (imageBlob) {
+                await screenshotCallback(imageBlob)
+            }
         }
     }
 
@@ -101,10 +103,10 @@
             },
             body: JSON.stringify(annotation),
         })
-        const newAnnotation = await response.json()
 
-        console.log(newAnnotation)
-        annotations.push(newAnnotation)
+        if (response.ok) {
+            annotations.push(await response.json())
+        }
 
         await settled()
 
@@ -120,11 +122,12 @@
 
             await tick()
 
-
-            if (annotation.body) {
-                annotation.body.value = label;
+            const copy = Object.assign({}, annotation)
+            if (copy.body) {
+                copy.body = Object.assign({}, annotation.body)
+                copy.body.value = label
             } else {
-                annotation.body = {value: label};
+                copy.body = {value: label};
             }
 
             const response = await fetch(`${annotationURL!}${annotation.id}/`, {
@@ -133,11 +136,16 @@
                     "Content-Type": "application/json",
                     "X-CSRFToken": (<HTMLMetaElement>document.head.querySelector('meta[name="csrf-token"]'))?.content
                 },
-                body: JSON.stringify(annotation),
+                body: JSON.stringify(copy),
             })
-            const newAnnotation = await response.json()
 
-            console.log(newAnnotation)
+            if (response.ok) {
+                const updatedAnnotation = await response.json()
+                const index = annotations.findIndex(a => a.id === updatedAnnotation.id)
+                if (index > -1) {
+                    annotations[index] = updatedAnnotation
+                }
+            }
 
             await settled()
 
@@ -161,7 +169,7 @@
                     },
                 })
 
-                if (response.status === 204) {
+                if (response.ok) {
                     annotations.splice(index, 1)
                 }
 
@@ -175,7 +183,7 @@
 
 <div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-bg-base-200 k-h-full">
-        <Container {actions} {loading} onScreenshot={screenshot}
+        <Container {actions} {loading} onScreenshot={screenshotCallback ? screenshot : undefined}
                    showMenuButton={(annotations.length > 0 || !!annotationURL) && showAnnotations}>
             <ModelViewer bind:this={viewer}
                          bind:editing={editing}

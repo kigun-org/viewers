@@ -96,6 +96,7 @@
         if (!editing) {
             userSelectAction = UserSelectAction.NONE
             drawing = false
+            anno?.cancelSelected()
         } else {
             userSelectAction = UserSelectAction.EDIT
         }
