@@ -6,10 +6,7 @@
     import ModelViewer from "$lib/ModelViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
     import {type Resource, ResourceType} from "$lib/types.ts";
-    import BaseLoader from "$lib/base/BaseLoader.svelte";
-    import ModelViewer2 from "$lib/ModelViewer2.svelte";
-    import BaseViewer from "$lib/base/BaseLoader.svelte";
-    import SlideViewer2 from "$lib/SlideViewer2.svelte";
+    import Zoomable from "$lib/Zoomable.svelte";
 
     enum TabState {Base, Volume, Model, Slide, Map, DICOM, PDF}
 
@@ -413,8 +410,8 @@
     <div class="root">
         <div class="m-4">
             {#if status === TabState.Base}
-<!--                <ModelViewer2 screenshotCallback={demoScreenshot}/>-->
-                <SlideViewer2 screenshotCallback={demoScreenshot}/>
+                <Zoomable screenshotCallback={demoScreenshot}/>
+<!--                <Model screenshotCallback={demoScreenshot}/>-->
             {:else if status === TabState.Volume}
                 {#if selectedResources}
                     <VolumeViewer resources={selectedResources}

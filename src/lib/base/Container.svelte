@@ -1,38 +1,32 @@
 <script lang="ts">
     import Toolbar from "$lib/base/Toolbar.svelte";
     import type {ToolbarAction} from "$lib/base/types.ts";
-    import {onMount, type Snippet} from "svelte";
+    import {type Snippet} from "svelte";
+    import {blur} from "svelte/transition";
 
     let {
         menu,
         children,
+
+        loading = false,
+        screenshotCallback,
+        actions,
+
         showMenuButton = menu !== undefined,
         menuVisible = (menu !== undefined) && showMenuButton,
-        screenshotCallback,
-        actions
     }: {
         menu?: Snippet,
         children: Snippet,
+
+        loading?: boolean,
+        screenshotCallback?: (image: Blob) => Promise<boolean>,
+        actions?: ToolbarAction[][],
+
         showMenuButton?: boolean,
         menuVisible?: boolean,
-        screenshotCallback?: (image: Blob) => Promise<boolean>,
-        actions?: ToolbarAction[][]
     } = $props();
 
-    let loading = $state(true)
-
     let errorMessage: string | undefined = $state()
-
-    // let showMenuButton = $state(menu !== undefined)
-    //
-    // let menuVisible = $state(menu !== undefined)
-
-    onMount(() => {
-        setTimeout(() => {
-            // Demo loading spinner
-            loading = false
-        }, 1_500)
-    })
 </script>
 
 <div class="k-h-full k-card k-relative k-bg-lime-200/30">
@@ -44,7 +38,7 @@
              {actions} />
 
     {#if showMenuButton && menuVisible && menu}
-        <div class="k-absolute k-top-14 k-right-4 k-bg-base-100/90 k-p-3">
+        <div transition:blur={{duration: 150}} class="k-absolute k-top-14 k-right-4 k-bg-base-100/85 k-p-3 k-rounded-lg">
             {@render menu()}
         </div>
     {/if}

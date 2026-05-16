@@ -1,7 +1,7 @@
 <script lang="ts">
     import {type ToolbarAction} from "$lib/base/types.ts";
     import {blur} from 'svelte/transition';
-    import {onMount, settled, tick} from "svelte";
+    import {settled, tick} from "svelte";
 
     let {
         transparent = false,
@@ -41,7 +41,7 @@
 
 <div class={{
         "k-absolute k-top-0 k-w-full k-min-h-10 k-px-1.5 k-py-1 k-flex k-gap-5 k-justify-end": true,
-        "k-bg-base-100/90": !transparent
+        "k-bg-base-100/85": !transparent
     }}>
     {#if loading}
         <div out:blur class="k-loading k-loading-spinner k-text-base-content/50 k-me-2"></div>

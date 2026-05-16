@@ -1,6 +1,6 @@
 <script lang="ts">
-    import ModelViewer2 from "$lib/ModelViewer2.svelte";
-    import {fade} from "svelte/transition";
+    import {blur} from "svelte/transition";
+    import Zoomable from "$lib/Zoomable.svelte";
 
     let {
         clickToLoad = true
@@ -10,20 +10,12 @@
 
     let loadingStarted = $state(false);
 
-    async function delayed(message: string) {
-        // return new Promise((resolve, reject) => setTimeout(() => {
-        //     const test = Math.random();
-        //     if (test < 0.5) {
-        //         resolve(message);
-        //     } else {
-        //         reject('error time')
-        //     }
-        // }, 1_500));
+    async function delayed() {
         return new Promise<void>((resolve, reject) => setTimeout(() => {
             resolve();
             // reject("Server error");
         }, 1_500));
-        // return new Promise(resolve => {resolve(true)})
+        // return new Promise(resolve => {resolve()})
     }
 </script>
 
@@ -40,11 +32,11 @@
             </div>
         {:else}
             <svelte:boundary>
-                <ViewerExample></ViewerExample>
+                <Zoomable/>
                 {await delayed()}
 
                 {#snippet pending()}
-                    <div in:fade class="k-h-full k-flex k-flex-col k-items-center k-justify-center k-gap-6">
+                    <div in:blur class="k-h-full k-flex k-flex-col k-items-center k-justify-center k-gap-6">
                         <div class="k-loading k-loading-spinner k-loading-xl"></div>
                         <span>Loading...</span>
                     </div>

@@ -7,3 +7,10 @@ export type ToolbarAction = {
     onclick: () => void;
     icon: string;
 }
+
+export type Annotation = {
+    id: string,
+    body?: {
+        value?: string
+    }
+}
