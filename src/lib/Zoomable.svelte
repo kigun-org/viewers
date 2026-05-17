@@ -272,6 +272,7 @@
                     {#each annotations as annotation (annotation.id)}
                         <li>
                             <AnnotationMenuItem {annotation} {loading}
+                                                selected={selectedAnnotation?.id === annotation.id}
                                                 user={annotationUser} mode={annotationMode}
                                                 onEdit={editAnnotation}
                                                 onDelete={deleteAnnotation}/>

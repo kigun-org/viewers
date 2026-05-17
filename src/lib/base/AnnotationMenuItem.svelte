@@ -1,10 +1,10 @@
 <script lang="ts">
     import type {Annotation} from "$lib/base/types.ts";
-    import {AnnotationMode} from "pdfjs-dist";
 
     let {
         annotation,
         loading = false,
+        selected = false,
         user,
         mode,
         onEdit,
@@ -12,6 +12,7 @@
     }: {
         annotation: Annotation,
         loading?: boolean,
+        selected?: boolean,
         user?: number,
         mode?: "edit" | "interact",
         onEdit?: (annotation: Annotation) => void,
@@ -21,16 +22,24 @@
 
 <div class={{
   "k-flex k-items-center k-gap-4": true,
-  "k-border-s-8 k-border-teal-300": true
+  "k-border-s-8": true,
+  "k-border-teal-300/60": !selected,
+  "k-border-teal-300 k-bg-base-200": selected,
 }}>
     <label class="k-grow k-truncate k-label k-justify-start k-gap-2 k-px-2">
         <input checked class="k-checkbox k-hidden" disabled={loading} type="checkbox"/>
         {#if annotation.body?.value}
-            <span class="k-text-base-content k-truncate" title={annotation.body?.value}>
-                {annotation.body?.value}
+            <span class={{
+                "k-text-base-content k-truncate": true,
+                "k-font-bold": selected
+            }} title={annotation.body.value}>
+                {annotation.body.value}
             </span>
         {:else}
-            <span class="k-italic k-text-base-content/70">
+            <span class={{
+                "k-italic k-text-base-content/70": true,
+                "k-font-bold": selected
+            }}>
                 Untitled
             </span>
         {/if}

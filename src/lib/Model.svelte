@@ -24,10 +24,12 @@
         baseURL?: string,
     } = $props();
 
+    // svelte-ignore state_referenced_locally
     let annotations: Annotation[] = $state(initialAnnotations);
 
-    let showLabels: boolean = $state(true)
+    // svelte-ignore state_referenced_locally
     let showAnnotations: boolean = $state(initialAnnotations.length > 0 || !!annotationURL);
+    let showLabels: boolean = $state(true)
 
     let viewer: ModelViewer | undefined = $state();
 
