@@ -173,9 +173,9 @@
             const copy = Object.assign({}, annotation)
             if (copy.body) {
                 copy.body = Object.assign({}, annotation.body)
-                copy.body.value = label
+                copy.body.value = label.trim()
             } else {
-                copy.body = {value: label};
+                copy.body = {value: label.trim()};
             }
 
             await annotationUpdated(copy)
