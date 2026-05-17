@@ -1,15 +1,13 @@
 <script lang="ts">
-    import SlideViewer from "$lib/SlideViewer.svelte";
     import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
     import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";
     import VolumeViewer from "$lib/VolumeViewer.svelte";
-    import ModelViewer from "$lib/ModelViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
     import {type Resource, ResourceType} from "$lib/types.ts";
     import Model from "$lib/Model.svelte";
     import Zoomable from "$lib/Zoomable.svelte";
 
-    enum TabState {Base, Volume, Model, Slide, Map, DICOM, PDF}
+    enum TabState {Base, Volume, Model, Zoomable, Map, DICOM, PDF}
 
     let status: TabState = $state(TabState.Base)
 
@@ -175,30 +173,23 @@
     const astronautAnnotations = [
         {
             id: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
+            motivation: 'identifying',
             body: {
-                id: '5883e985-5b62-412b-b114-471b8b77c48d',
-                annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-                purpose: 'identifying',
                 value: 'Red button (Left)',
-                creator: {
-                    id: 'mihai',
-                    name: 'Mihai'
-                },
-                created: new Date('2023-08-23T10:30:00Z')
             },
             target: {
                 annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-                selector: {
-                    name: "hotspot-3bdd52",
-                    normal: "0.3864358214576063m -0.09021018211493947m 0.9178940455941387m",
-                    position: "0.08937780721139463m 1.0173215524846315m 0.2914257067588304m"
-                },
-                creator: {
-                    id: 'mihai',
-                    name: 'Mihai'
-                },
-                created: new Date('2023-08-23T10:30:00Z')
-            }
+            },
+            selector: {
+                name: "hotspot-3bdd52",
+                normal: "0.3864358214576063m -0.09021018211493947m 0.9178940455941387m",
+                position: "0.08937780721139463m 1.0173215524846315m 0.2914257067588304m"
+            },
+            creator: {
+                id: 'mihai',
+                name: 'Mihai'
+            },
+            created: new Date('2023-08-23T10:30:00Z')
         }
     ]
 
@@ -388,9 +379,9 @@
                 onclick={() => status = TabState.Model}>
             Model
         </button>
-        <button class="nav-link" class:active={status === TabState.Slide}
-                onclick={() => status = TabState.Slide}>
-            Slide
+        <button class="nav-link" class:active={status === TabState.Zoomable}
+                onclick={() => status = TabState.Zoomable}>
+            Zoomable
         </button>
         <button class="nav-link" class:active={status === TabState.Map}
                 onclick={() => status = TabState.Map}>
@@ -428,27 +419,25 @@
                     </div>
                 {/if}
             {:else if status === TabState.Model}
-                <ModelViewer resource={astronautModel}
-                             baseURL={modelBaseURL}
-                             screenshotCallback={demoScreenshot}
-                             annotations={astronautAnnotations}
-                             annotationCallback={demoAnnotation}/>
-<!--                <ModelViewer resource={gameModel}-->
-<!--                             baseURL={modelBaseURL}-->
-<!--                             screenshotCallback={demoScreenshot}-->
-<!--                             annotationCallback={demoAnnotation} />-->
-<!--                <ModelViewer resource={armstrongModel}-->
-<!--                             baseURL={modelBaseURL}-->
-<!--                             screenshotCallback={demoScreenshot}-->
-<!--                             annotationCallback={demoAnnotation}/>-->
-            {:else if status === TabState.Slide}
-<!--                <SlideViewer resource={histologyResource}-->
-<!--                             screenshotCallback={demoScreenshot} />-->
-<!--                <SlideViewer resource={artResource}-->
-<!--                             screenshotCallback={demoScreenshot} />-->
-                <SlideViewer resource={artResource}
-                             screenshotCallback={demoScreenshot}
-                             annotationCallback={demoAnnotation}/>
+                <Model resource={astronautModel}
+                       baseURL={modelBaseURL}
+                       screenshotCallback={demoScreenshot}
+                       initialAnnotations={astronautAnnotations}/>
+<!--                <Model resource={gameModel}-->
+<!--                       baseURL={modelBaseURL}-->
+<!--                       screenshotCallback={demoScreenshot}-->
+<!--                       annotationCallback={demoAnnotation} />-->
+<!--                <Model resource={armstrongModel}-->
+<!--                       baseURL={modelBaseURL}-->
+<!--                       screenshotCallback={demoScreenshot}-->
+<!--                       annotationCallback={demoAnnotation}/>-->
+            {:else if status === TabState.Zoomable}
+<!--                <Zoomable resource={histologyResource}-->
+<!--                          screenshotCallback={demoScreenshot} />-->
+<!--                <Zoomable resource={artResource}-->
+<!--                          screenshotCallback={demoScreenshot} />-->
+                <Zoomable resource={artResource}
+                          screenshotCallback={demoScreenshot}/>
             {:else if status === TabState.Map}
                 <MapViewer/>
             {:else if status === TabState.DICOM}
