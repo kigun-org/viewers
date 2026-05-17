@@ -14,12 +14,12 @@
         mediaURL = ''
     }: VolumeProps = $props();
 
-    enum ViewerState {
-        Initialized,
-        Loading,
-        Ready,
-        Error
-    }
+    const ViewerState = {
+        Initialized: "Initialized",
+        Loading: "Loading",
+        Ready: "Ready",
+        Error: "Error"
+    } as const;
 
     let status = $state(ViewerState.Initialized)
 
