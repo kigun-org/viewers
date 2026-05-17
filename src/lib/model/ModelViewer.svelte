@@ -95,8 +95,6 @@
                         id: annotationID,
                         motivation: 'identifying',
                         body: {
-                            // id: crypto.randomUUID(),
-                            // annotation: annotationID,
                             value: label
                         },
                         selector: {
