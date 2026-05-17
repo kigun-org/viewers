@@ -11,11 +11,15 @@
         screenshotCallback,
         initialAnnotations = [],
         annotationURL,
+        annotationUser,
+        annotationMode
     }: {
         resource: Resource,
         screenshotCallback?: (image: Blob) => Promise<boolean>,
         initialAnnotations?: Annotation[],
         annotationURL?: string,
+        annotationUser?: number,
+        annotationMode?: 'edit' | 'interact',
         baseURL?: string,
     } = $props();
 
@@ -248,7 +252,8 @@
 <div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-bg-base-200 k-h-full">
         <Container {actions} {loading} onScreenshot={screenshotCallback ? screenshot : undefined}
-                   showMenuButton={(annotations.length > 0 || !!annotationURL) && showAnnotations}>
+                   showMenuButton={(annotations.length > 0 || !!annotationURL) && showAnnotations}
+                   menuVisible={annotations.length > 0}>
             <ZoomableViewer bind:this={viewer}
                             {editing} {drawing} {drawingPolygon}
                             url={resource.url}
@@ -267,6 +272,7 @@
                     {#each annotations as annotation (annotation.id)}
                         <li>
                             <AnnotationMenuItem {annotation} {loading}
+                                                user={annotationUser} mode={annotationMode}
                                                 onEdit={editAnnotation}
                                                 onDelete={deleteAnnotation}/>
                         </li>
@@ -279,7 +285,7 @@
                     {/each}
                 </ul>
 
-                {#if annotationURL}
+                {#if annotationURL && annotationMode}
                     <button class="k-btn k-btn-sm k-btn-square k-w-full k-my-2"
                             class:k-btn-neutral={!editing}
                             class:k-btn-accent={editing}
