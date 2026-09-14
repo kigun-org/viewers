@@ -7,7 +7,17 @@
     import Model from "$lib/Model.svelte";
     import Zoomable from "$lib/Zoomable.svelte";
 
-    enum TabState {Base, Volume, Model, Zoomable, Map, DICOM, PDF}
+    const TabState = {
+        Base: 'Base',
+        Volume: 'Volume',
+        Model: 'Model',
+        Zoomable: 'Zoomable',
+        Map: 'Map',
+        DICOM: 'DICOM',
+        PDF: 'PDF',
+    } as const
+
+    type TabState = (typeof TabState)[keyof typeof TabState]
 
     let status: TabState = $state(TabState.Base)
 
