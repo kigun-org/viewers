@@ -18,6 +18,7 @@ npm install
 ```
 pnpm install
 pnpm dev
+pnpm test
 ```
 
 ## Building the components library
