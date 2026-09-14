@@ -25,8 +25,14 @@ if (customArgIndex > 0 && process.argv.length >= customArgIndex) {
 
 export default defineConfig({
     base: '/static/js/viewers/',
+    publicDir: false,
     optimizeDeps: {
         exclude: ['itk-wasm', '@itk-wasm/mesh-io', '@itk-wasm/image-io', '@itk-wasm/dicom'],
+    },
+    resolve: {
+        alias: {
+            $lib: resolve(__dirname, 'src/lib')
+        }
     },
     plugins: [
         viteStaticCopy({

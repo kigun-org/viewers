@@ -16,13 +16,14 @@ npm install
 ## Local development version
 
 ```
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 ## Building the components library
 
 ```
-vite -c vite.lib.config.js build 
+pnpm build
 ```
 
 Copy the contents of the `dist` directory to your project.

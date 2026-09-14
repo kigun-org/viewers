@@ -1,51 +1,30 @@
 {
 	"name": "viewers",
+	"private": true,
 	"version": "0.0.1",
+	"type": "module",
+	"packageManager": "pnpm@12.4.1",
+	"engines": {
+		"node": ">=22"
+	},
 	"scripts": {
-		"dev": "vite dev",
-		"build": "vite build && npm run package",
+		"dev": "vite",
+		"build": "vite build -c vite.lib.config.ts",
 		"preview": "vite preview",
-		"package": "svelte-kit sync && svelte-package && publint",
-		"prepublishOnly": "npm run package",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
-	},
-	"exports": {
-		".": {
-			"types": "./dist/index.d.ts",
-			"svelte": "./dist/index.js"
-		}
-	},
-	"sideEffects": [
-		"**/*.css"
-	],
-	"files": [
-		"dist",
-		"!dist/**/*.test.*",
-		"!dist/**/*.spec.*"
-	],
-	"peerDependencies": {
-		"svelte": "^5.19.7"
+		"check": "svelte-check --tsconfig ./tsconfig.json"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-static": "^3.0.10",
-		"@sveltejs/kit": "^2.60.1",
-		"@sveltejs/package": "^2.5.7",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"autoprefixer": "^10.5.0",
 		"daisyui": "^4.12.24",
-		"publint": "^0.3.19",
 		"svelte": "^5.55.7",
 		"svelte-check": "^4.4.8",
 		"tailwindcss": "^3.4.19",
 		"tailwindcss-scoped-preflight": "^3.5.9",
 		"typescript": "^6.0.3",
-		"vite": "8.0.13",
+		"vite": "8.0.16",
 		"vite-plugin-static-copy": "^4.1.0"
 	},
-	"svelte": "./dist/index.js",
-	"types": "./dist/index.d.ts",
-	"type": "module",
 	"dependencies": {
 		"@annotorious/openseadragon": "^3.8.2",
 		"@fontsource/source-sans-pro": "^5.2.5",

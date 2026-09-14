@@ -1,10 +1,17 @@
-import {sveltekit} from '@sveltejs/kit/vite';
+import {svelte} from '@sveltejs/vite-plugin-svelte';
+import {resolve} from 'path';
 import {defineConfig} from 'vite';
 import {viteStaticCopy} from 'vite-plugin-static-copy'
 
 export default defineConfig({
+    publicDir: 'static',
     optimizeDeps: {
         exclude: ['itk-wasm', '@itk-wasm/mesh-io', '@itk-wasm/image-io', '@itk-wasm/dicom']
+    },
+    resolve: {
+        alias: {
+            $lib: resolve(__dirname, 'src/lib')
+        }
     },
     plugins: [
         viteStaticCopy({
@@ -36,6 +43,6 @@ export default defineConfig({
                 }
             ],
         }),
-        sveltekit()
+        svelte()
     ]
 });
