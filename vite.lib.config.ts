@@ -4,13 +4,13 @@ import {defineConfig} from 'vite';
 import {viteStaticCopy} from 'vite-plugin-static-copy'
 
 let entries = [
-    resolve(__dirname, 'src/lib/Model.svelte'),
-    resolve(__dirname, 'src/lib/Zoomable.svelte'),
+    resolve(import.meta.dirname, 'src/lib/Model.svelte'),
+    resolve(import.meta.dirname, 'src/lib/Zoomable.svelte'),
 
-    resolve(__dirname, 'src/lib/VolumeViewer.svelte'),
-    // resolve(__dirname, 'src/lib/MapViewer.svelte'),
-    resolve(__dirname, 'src/lib/loaders/dicom/DICOMLoader.svelte'),
-    resolve(__dirname, 'src/lib/loaders/pdf/PDFLoader.svelte'),
+    resolve(import.meta.dirname, 'src/lib/VolumeViewer.svelte'),
+    // resolve(import.meta.dirname, 'src/lib/MapViewer.svelte'),
+    resolve(import.meta.dirname, 'src/lib/loaders/dicom/DICOMLoader.svelte'),
+    resolve(import.meta.dirname, 'src/lib/loaders/pdf/PDFLoader.svelte'),
 ]
 let cssFileName = "viewers"
 
@@ -18,12 +18,12 @@ const customArgIndex = process.argv.indexOf('--')
 if (customArgIndex > 0 && process.argv.length >= customArgIndex) {
     const entry = process.argv.splice(customArgIndex + 1)
     entries = [
-        resolve(__dirname, `src/lib/${entry}.svelte`)
+        resolve(import.meta.dirname, `src/lib/${entry}.svelte`)
     ]
     cssFileName = entry[0]
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
     base: '/static/js/viewers/',
     publicDir: false,
     optimizeDeps: {
@@ -31,7 +31,7 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            $lib: resolve(__dirname, 'src/lib')
+            $lib: resolve(import.meta.dirname, 'src/lib')
         }
     },
     plugins: [
@@ -76,9 +76,12 @@ export default defineConfig({
     define: {
         // To prevent Annotorious from throwing 'process not defined' error,
         // see https://github.com/annotorious/annotorious/issues/599
-        'process.env.NODE_ENV': '"production"'
+        'process.env.NODE_ENV': JSON.stringify(
+            mode === 'production' ? 'production' : 'development',
+        ),
     },
     build: {
+        cssCodeSplit: false,
         lib: {
             entry: entries,
             formats: ['es'],
@@ -86,4 +89,4 @@ export default defineConfig({
             cssFileName: cssFileName
         }
     }
-});
+}));
