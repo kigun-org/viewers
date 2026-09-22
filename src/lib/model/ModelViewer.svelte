@@ -13,6 +13,7 @@
         editing = $bindable(false),
 
         onLoaded,
+        onError,
         onAnnotationAdded,
     }: {
         modelURL: string,
@@ -25,6 +26,7 @@
         editing?: boolean,
 
         onLoaded?: () => void,
+        onError?: (message: string) => void,
         onAnnotationAdded?: (a: Annotation) => Promise<void>,
     } = $props()
 
@@ -111,12 +113,26 @@
         internalViewer.addEventListener('load', () => {
             onLoaded?.()
         })
+
+        // model-viewer emits `error` when the model fetch or a decoder fails.
+        // `detail.type` is 'loadfailure' or 'webglcontextlost'.
+        internalViewer.addEventListener('error', (e: CustomEvent) => {
+            const type = e.detail?.type
+            const message = type === 'webglcontextlost'
+                ? 'The 3D context was lost. Reload the page to retry.'
+                : `Could not load the 3D model${e.detail?.sourceError?.message ? `: ${e.detail.sourceError.message}` : '.'}`
+            onError?.(message)
+        })
     })
 </script>
 
+<!-- loading="eager": Container already defers mounting until the viewer is in
+     view, so model-viewer's own IntersectionObserver (reveal="auto") would only
+     add a second gate that can defer the fetch when the user scrolls past. -->
 <model-viewer ar ar-modes="webxr scene-viewer quick-look"
               bind:this={internalViewer}
               camera-controls disable-tap
+              loading="eager"
               shadow-intensity="1"
               src={modelURL}
               poster={posterURL}

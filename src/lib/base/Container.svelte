@@ -9,6 +9,7 @@
         children,
 
         loading = false,
+        errorMessage,
         onScreenshot,
         actions,
 
@@ -19,6 +20,7 @@
         children: Snippet,
 
         loading?: boolean,
+        errorMessage?: string,
         onScreenshot?: () => Promise<void>,
         actions?: ToolbarAction[][],
 
@@ -26,20 +28,19 @@
         menuVisible?: boolean,
     } = $props();
 
-    let errorMessage: string | undefined = $state()
-
     let wrapper: HTMLElement
     let viewerVisible: boolean = $state(false)
 
     onMount(() => {
-        // Show component once it is in view
-        new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    viewerVisible = true
-                }
-            })
-        }).observe(wrapper)
+        // Show component once it is in view, then stop observing
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                viewerVisible = true
+                observer.disconnect()
+            }
+        })
+        observer.observe(wrapper)
+        return () => observer.disconnect()
     })
 </script>
 

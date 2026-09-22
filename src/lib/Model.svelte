@@ -34,6 +34,7 @@
     let viewer: ModelViewer | undefined = $state();
 
     let loading: boolean = $state(true);
+    let errorMessage: string | undefined = $state();
 
     let editing: boolean = $state(false);
 
@@ -84,6 +85,11 @@
         }
 
         loading = false;
+    }
+
+    function viewerFailed(message: string) {
+        errorMessage = message
+        loading = false
     }
 
     async function screenshot() {
@@ -189,7 +195,7 @@
 
 <div class="viewers" style="aspect-ratio: 4 / 3">
     <div class="k-relative k-bg-base-200 k-h-full">
-        <Container {actions} {loading} onScreenshot={screenshotCallback ? screenshot : undefined}
+        <Container {actions} {loading} {errorMessage} onScreenshot={screenshotCallback ? screenshot : undefined}
                    showMenuButton={(annotations.length > 0 || !!annotationURL) && showAnnotations}
                    menuVisible={annotations.length > 0}>
             <ModelViewer bind:this={viewer}
@@ -200,6 +206,7 @@
                          {annotations}
                          onAnnotationAdded={annotationAdded}
                          onLoaded={viewerLoaded}
+                         onError={viewerFailed}
                          {showAnnotations} {showLabels}/>
 
             {#snippet menu()}
