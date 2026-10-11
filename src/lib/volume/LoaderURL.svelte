@@ -7,6 +7,7 @@
     import {convertItkToVtkImage} from "@kitware/vtk.js/Common/DataModel/ITKHelper.js";
     import {convertTIFFtoItk} from "./tiffUtils.js";
     import {onMount} from "svelte";
+    import {isTiffVolume, normalizeVolumeRange} from "./displayRange.js";
     import type {Resource} from "$lib/types.ts";
 
     let {
@@ -166,6 +167,9 @@
             })
             .then((vtkImage) => {
                 volume_resource.source = vtkImage
+                if (volume_resource.params?.normalize_range) {
+                    volume_resource.params = normalizeVolumeRange(volume_resource.params, vtkImage.getPointData().getScalars().getRange())
+                }
 
                 volume = volume_resource
                 resourcesLoaded++
@@ -195,6 +199,9 @@
             })
             .then((vtkImage) => {
                 volume_resource.source = vtkImage
+                if (volume_resource.params?.normalize_range) {
+                    volume_resource.params = normalizeVolumeRange(volume_resource.params, vtkImage.getPointData().getScalars().getRange())
+                }
 
                 volume = volume_resource
                 resourcesLoaded++
@@ -209,7 +216,7 @@
 
         for (const resource of resources) {
             if (resource.type === "VOLUME") {
-                if (resource.url.endsWith('.tif')) {
+                if (isTiffVolume(resource.url)) {
                     processStack(resource)
                 } else {
                     processVolume(resource)

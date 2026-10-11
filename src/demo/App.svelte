@@ -221,7 +221,7 @@
 
 
     let histologyResource: Resource = {
-        type: ResourceType.WHOLE_SLIDE,
+        type: ResourceType.ZOOMABLE,
         url: '/examples/dzi/histology.dzi',
         params: {
             mpp: 0.22044397416396622,
@@ -264,7 +264,7 @@
     }
 
     let artResource: Resource = {
-        type: ResourceType.WHOLE_SLIDE,
+        type: ResourceType.ZOOMABLE,
         url: '/examples/dzi/woman_with_a_parasol_-_madame_monet_and_her_son_1983.1.29.dzi',
         params: {
             annotations: [

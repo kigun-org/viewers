@@ -2,7 +2,7 @@ export enum ResourceType {
     MODEL = "MODEL",
     VOLUME = "VOLUME",
     MODEL_AR = "MODEL_AR",
-    WHOLE_SLIDE = "WHOLE_SLIDE"
+    ZOOMABLE = "ZOOMABLE"
 }
 
 export type ResourceParams = {
@@ -17,12 +17,13 @@ export type ResourceParams = {
     specular?: number,
     specular_power?: number,
     rgb?: boolean,
+    normalize_range?: boolean,
 
     // for MODEL
     color?: number[],
     opacity?: number
 
-    // for WHOLE_SLIDE
+    // for ZOOMABLE
     mpp?: number,
 }
 
