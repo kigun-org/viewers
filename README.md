@@ -65,3 +65,7 @@ Copy the contents of the `dist` directory to your project.
     })
 </script>
 ```
+
+## License
+
+Licensed under AGPL-3.0-only. See [LICENSE](LICENSE).
