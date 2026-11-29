@@ -14,9 +14,8 @@ test('Zoomable, Volume, Model, DICOM, and PDF tabs mount their hosts', async ({
 }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(page.getByRole('button', { name: 'Base' })).toHaveClass(/active/);
+  await expect(page.locator('.viewers')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Volume' }).click();
   await page.getByRole('button', { name: 'model_stl' }).click();
@@ -26,7 +25,14 @@ test('Zoomable, Volume, Model, DICOM, and PDF tabs mount their hosts', async ({
   await expect(page.locator('model-viewer')).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('button', { name: 'Zoomable' }).click();
+  await expect(page.getByRole('button', { name: 'M29 Lung' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'M25 Palatine tonsil' })).toBeVisible();
+  await expect(page.locator('.viewers')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Woman with a Parasol' }).click();
   await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zoomable' }).click();
+  await expect(page.getByRole('button', { name: 'Woman with a Parasol' })).toBeVisible();
+  await expect(page.locator('.viewers')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'DICOM' }).click();
   await expect(page.locator('input[type=file][webkitdirectory]')).toBeVisible();

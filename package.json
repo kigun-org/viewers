@@ -29,13 +29,12 @@
 		"vite-plugin-static-copy": "^4.1.1"
 	},
 	"dependencies": {
-		"@annotorious/openseadragon": "^3.8.10",
+		"@annotorious/openseadragon": "^3.10.0",
 		"@fontsource/source-sans-pro": "^5.2.5",
 		"@google/model-viewer": "^4.2.0",
 		"@itk-wasm/dicom": "^7.6.4",
 		"@itk-wasm/image-io": "^1.6.1",
 		"@kitware/vtk.js": "^38.1.0",
-		"@types/openseadragon": "^5.0.2",
 		"events": "3.3.0",
 		"itk-wasm": "^1.0.0-b.201",
 		"maplibre-gl": "^5.24.0",

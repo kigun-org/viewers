@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Zoomable scalebar test</title>
+    <style>body { margin: 0; }</style>
+</head>
+<body>
+    <main></main>
+    <button id="toggle">Unmount viewer</button>
+    <script type="module">
+        import {mount, unmount} from 'svelte';
+        import Zoomable from '/src/lib/Zoomable.svelte';
+        import '/src/lib/tailwind.css';
+
+        const slide = document.createElement('canvas');
+        slide.width = 1600;
+        slide.height = 800;
+        const context = slide.getContext('2d');
+        context.fillStyle = 'teal';
+        context.fillRect(0, 0, slide.width, slide.height);
+        const source = {
+            type: 'legacy-image-pyramid',
+            levels: [{width: slide.width, height: slide.height, url: slide.toDataURL()}],
+        };
+        const mpp = new URLSearchParams(location.search).get('mpp');
+        const resource = {
+            type: 'ZOOMABLE',
+            url: URL.createObjectURL(new Blob([JSON.stringify(source)], {type: 'application/json'})),
+            params: mpp === null ? {} : {mpp: Number(mpp)},
+        };
+        function mountViewer() {
+            return mount(Zoomable, {target: document.querySelector('main'), props: {resource}});
+        }
+        let viewer = mountViewer();
+        const toggle = document.querySelector('#toggle');
+        toggle.onclick = async () => {
+            if (viewer) {
+                await unmount(viewer);
+                viewer = undefined;
+                toggle.textContent = 'Mount viewer';
+            } else {
+                viewer = mountViewer();
+                toggle.textContent = 'Unmount viewer';
+            }
+        };
+    </script>
+</body>
+</html>

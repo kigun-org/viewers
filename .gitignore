@@ -23,7 +23,10 @@ vite.config.ts.timestamp-*
 
 /.idea
 
-/static/examples
+# Demo data is downloaded separately.
+/sampledata/*
+!/sampledata/README.md
+/static/examples/
 /test-results/
 /playwright-report/
 /blob-report/

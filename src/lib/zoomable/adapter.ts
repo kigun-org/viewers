@@ -1,5 +1,4 @@
-import type {FormatAdapter} from "@annotorious/core";
-import type {Annotation, ParseResult} from "@annotorious/openseadragon";
+import type {Annotation, FormatAdapter, ParseResult} from "@annotorious/openseadragon";
 import type {Annotation as ZoomableAnnotation} from "$lib/base/types.ts";
 
 export class AnnotationAdapter implements FormatAdapter<Annotation, ZoomableAnnotation> {

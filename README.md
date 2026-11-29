@@ -15,6 +15,9 @@ npm install
 
 ## Local development version
 
+To open the demo samples, download the example assets separately and follow the
+[demo data README](sampledata/README.md).
+
 ```
 pnpm install
 pnpm dev

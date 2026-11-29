@@ -333,6 +333,20 @@
     }
 
 
+    let selectedSlide: Resource | Promise<Resource> | undefined = $state.raw()
+
+    const zoomableSamples = {
+        'Woman with a Parasol': () => artResource,
+        'M29 Lung': () => loadSlideResource('M29_Lung'),
+        'M25 Palatine tonsil': () => loadSlideResource('M25_Palatine_tonsil'),
+    }
+
+    async function loadSlideResource(stem: string): Promise<Resource> {
+        const response = await fetch(`/examples/dzi/${stem}.json`)
+        if (!response.ok) throw new Error(`Could not load ${stem}.json (HTTP ${response.status})`)
+        return response.json()
+    }
+
     let dicomFiles: File[] = $state([])
 
     let pdfFile: File | undefined = $state(undefined)
@@ -390,7 +404,7 @@
             Model
         </button>
         <button class="nav-link" class:active={status === TabState.Zoomable}
-                onclick={() => status = TabState.Zoomable}>
+                onclick={() => { status = TabState.Zoomable; selectedSlide = undefined }}>
             Zoomable
         </button>
         <button class="nav-link" class:active={status === TabState.Map}
@@ -409,13 +423,7 @@
 
     <div class="root">
         <div class="m-4">
-            {#if status === TabState.Base}
-<!--                <Model resource={astronautModel}-->
-<!--                       baseURL="/extra"-->
-<!--                       screenshotCallback={demoScreenshot} />-->
-                <Zoomable resource={artResource}
-                          screenshotCallback={demoScreenshot}/>
-            {:else if status === TabState.Volume}
+            {#if status === TabState.Volume}
                 {#if selectedResources}
                     <VolumeViewer resources={selectedResources}
                                   clickToLoad={false}
@@ -442,12 +450,21 @@
 <!--                       screenshotCallback={demoScreenshot}-->
 <!--                       annotationCallback={demoAnnotation}/>-->
             {:else if status === TabState.Zoomable}
-<!--                <Zoomable resource={histologyResource}-->
-<!--                          screenshotCallback={demoScreenshot} />-->
-<!--                <Zoomable resource={artResource}-->
-<!--                          screenshotCallback={demoScreenshot} />-->
-                <Zoomable resource={artResource}
-                          screenshotCallback={demoScreenshot}/>
+                {#if selectedSlide}
+                    {#await selectedSlide}
+                        <p>Loading slide…</p>
+                    {:then resource}
+                        <Zoomable {resource} screenshotCallback={demoScreenshot}/>
+                    {:catch error}
+                        <p role="alert">{error.message}</p>
+                    {/await}
+                {:else}
+                    <div class="d-flex flex-wrap gap-2">
+                        {#each Object.entries(zoomableSamples) as [name, load]}
+                            <button class="btn btn-outline-primary" onclick={() => selectedSlide = load()}>{name}</button>
+                        {/each}
+                    </div>
+                {/if}
             {:else if status === TabState.Map}
                 <MapViewer/>
             {:else if status === TabState.DICOM}
@@ -467,7 +484,7 @@
     </div>
 </section>
 
-{#if imageSources.length > 0}
+{#if status !== TabState.Base && imageSources.length > 0}
     <section class="container images">
         {#each imageSources as imageSource}
             <img src={imageSource} alt="Saved screenshot"/>

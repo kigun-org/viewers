@@ -3,7 +3,7 @@
     import {onMount} from "svelte";
 
     import OpenSeadragon, {type FullyLoadedChangeTiledImageEvent} from 'openseadragon';
-    import addScaleBar from './openseadragon-scalebar.js';
+    import {attachMetricScalebar} from './metricScalebar';
 
     import {
         createOSDAnnotator,
@@ -116,10 +116,6 @@
     })
 
     onMount(() => {
-        if (mpp) {
-            addScaleBar(OpenSeadragon)
-        }
-
         internalViewer = OpenSeadragon({
             element: viewerElement,
             tileSources: url,
@@ -134,9 +130,9 @@
             gestureSettingsMouse: {clickToZoom: false, dblClickToZoom: true}
         })
 
-        if (mpp) {
-            internalViewer.scalebar({pixelsPerMeter: 1e6 / mpp})
-        }
+        const detachScalebar = mpp !== undefined && Number.isFinite(mpp) && mpp > 0
+            ? attachMetricScalebar(internalViewer, mpp)
+            : undefined
 
         internalViewer.addHandler('open', () => {
             internalViewer.world.getItemAt(0).addHandler('fully-loaded-change',
@@ -174,6 +170,12 @@
         anno.on('deleteAnnotation', async (annotation: ImageAnnotation) => {
             await onAnnotationDeleted?.(annotation)
         });
+
+        return () => {
+            detachScalebar?.()
+            anno.destroy()
+            internalViewer.destroy()
+        }
     })
 </script>
 
@@ -186,5 +188,14 @@
 
     :global(.openseadragon-container .navigator) {
         margin: 2.75rem 0.35rem 0 0 !important;
+    }
+
+    :global(.openseadragon-container .metric-scalebar) {
+        position: absolute;
+        pointer-events: none;
+        text-align: center;
+        color: black;
+        background: rgba(255, 255, 255, 0.7);
+        border-bottom: 2px solid black;
     }
 </style>
