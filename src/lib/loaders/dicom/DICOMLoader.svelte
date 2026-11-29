@@ -1,205 +1,147 @@
 <script lang="ts">
-    import {convertItkToVtkImage} from "@kitware/vtk.js/Common/DataModel/ITKHelper";
-    import {loadImages, parseDICOMFiles} from "./dicomUtils.js";
-    import {convertItkToNRRD} from "./nrrdUtils.js";
-    import {Status} from "./Status.js";
-    import {onMount} from "svelte";
-    import '../../tailwind.css';
+    import {onMount} from 'svelte'
+    import type vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData'
+    import {convertItkToVtkImage} from '@kitware/vtk.js/Common/DataModel/ITKHelper'
+    import {groupSlices, loadImages, parseDICOMFiles, type Patient, type Series} from './dicomUtils'
+    import {convertItkToNRRD} from './nrrdUtils'
+    import '../../tailwind.css'
 
-    let { fileList, outputNRRD = false, loadcomplete = undefined, upload = undefined } : {
-        fileList: File[],
-        outputNRRD?: boolean,
-        loadcomplete?: (image: any) => void,
-        upload?: (image: any, progressCallback: any) => Promise<void>
-    } = $props()
+    type Callbacks<T> = {
+        loadcomplete?: (image: T) => void
+        upload?: (image: T, progressCallback: (event: ProgressEvent) => void) => Promise<void>
+    }
+    type Props = {fileList: FileList | readonly File[]} & (
+        | ({outputNRRD: true} & Callbacks<ArrayBuffer>)
+        | ({outputNRRD?: false} & Callbacks<vtkImageData>)
+    )
+    type StatusEntry = {kind: 'running' | 'info' | 'warning' | 'error', message: string}
+        | {kind: 'series', series: Series}
 
-    let image : any = $state(undefined)
+    let props: Props = $props()
+    const lifecycle = new AbortController()
+    const {signal} = lifecycle
+    let statusMessages = $state<StatusEntry[]>([])
+    let patients = $state.raw<Patient[]>([])
+    let progress = $state<number>()
+    let image = $state.raw<vtkImageData | ArrayBuffer>()
 
-    let statusMessages = $state([])
-    let multipleSeriesMap = $state(null)
-
-    let loaded = $state(0)
-    let total = $state(100)
-    let progress = $derived(loaded / total)
-    let progressBarIndeterminate = $state(false)
-
-    function progressCallback (event) {
-        if (event.lengthComputable) {
-            progressBarIndeterminate = false
-            loaded = event.loaded
-            total = event.total
-        } else {
-            progressBarIndeterminate = true
-        }
+    function record(entry: StatusEntry, replaceLast = false) {
+        const last = statusMessages.at(-1)
+        if (replaceLast) statusMessages.pop()
+        else if (last?.kind === 'running') last.kind = 'info'
+        statusMessages.push(entry)
     }
 
-    let uploading = $state(false)
-    let uploadComplete = $state(false)
-    let uploadError = $state(false)
-    let uploadMessage = $state('')
-    let uploadProgress = $state(0)
-
-    function uploadProgressCallback(event) {
-        if (event.type === "loadstart") {
-            uploading = true
-            uploadMessage = 'Starting upload...'
-            uploadProgress = 0
-        } else if (event.type === "progress") {
-            if (event.lengthComputable) {
-                const loaded = event.loaded
-                const total = event.total
-
-                uploadMessage = (loaded / (1024 * 1024)).toFixed(1) + '/'
-                    + (total / (1024 * 1024)).toFixed(1) + 'MB ('
-                    + ((loaded / total) * 100).toFixed(0) + '%) uploaded.'
-                uploadProgress = loaded / total
-            }
-        } else if (event.type === "loadend") {
-            uploading = false
-            uploadComplete = true
-            uploadMessage = 'Upload complete.'
-        } else if (event.type === "error") {
-            uploading = false
-            uploadError = true
-            uploadMessage = `Error uploading file.`
-        } else if (event.type === "timeout") {
-            uploading = false
-            uploadError = true
-            uploadMessage = `File upload timed out.`
-        } else if (event.type === "abort") {
-            uploading = false
-            uploadError = true
-            uploadMessage = "Upload aborted."
-        }
-    }
-
-    function updateState (message, status = Status.RUNNING, append = true) {
-        statusMessages.forEach((s) => {
-            if (s.status === Status.RUNNING) {
-                s.status = Status.INFO
-            }
-        })
-
-        if (append) {
-            statusMessages.push({status: status, message: message})
-        } else {
-            statusMessages[statusMessages.length - 1] = {status: status, message: message}
-        }
-
-        return statusMessages
-    }
-
-    function processImageSeries (fileInfoList, appendState = false) {
-        multipleSeriesMap = null
-
-        statusMessages = updateState(
-            {image: fileInfoList[0], length: fileInfoList.length},
-            Status.INFO_DICOM,
-            appendState)
-
-        const totalSize = fileInfoList.reduce((acc, curr) => acc + curr.file.size, 0)
-        statusMessages = updateState(`Loading images (${(totalSize / (1024 * 1024)).toFixed(1)} MB)`)
-
-        loadImages(fileInfoList.map((result) => result.file), progressCallback)
-            .then(convertItkImage)
-    }
-
-    function convertItkImage (itkImage) {
-        statusMessages = updateState("Converting image")
-        if (outputNRRD) {
-            convertItkToNRRD(itkImage, progressCallback)
-                .then((arrayBuffer) => {
-                    image = arrayBuffer
-                    if (loadcomplete) { loadcomplete(image) }
-                    loaded = 0
-                    progressBarIndeterminate = false
-                    statusMessages = updateState('Done.', Status.INFO)
-                })
-        } else {
-            const convert = async (itkImage) => convertItkToVtkImage(itkImage)
-            convert(itkImage).then((vtkImage) => {
+    async function processImageSeries(series: Series) {
+        // Replace the chooser prompt when loading a manually selected series.
+        record({kind: 'series', series}, patients.length > 0)
+        patients = []
+        const bytes = series.files.reduce((total, file) => total + file.size, 0)
+        record({kind: 'running', message: 'Loading images (' + (bytes / (1024 * 1024)).toFixed(1) + ' MB)'})
+        progress = undefined
+        try {
+            const itkImage = await loadImages(series.files, signal)
+            if (signal.aborted) return
+            record({kind: 'running', message: 'Converting image'})
+            const {outputNRRD, loadcomplete} = props
+            if (outputNRRD) {
+                const buffer = await convertItkToNRRD(itkImage)
+                if (signal.aborted) return
+                loadcomplete?.(buffer)
+                image = buffer
+            } else {
+                const vtkImage = convertItkToVtkImage(itkImage)
+                if (!vtkImage) throw new Error('Could not convert the image to VTK.')
+                loadcomplete?.(vtkImage)
                 image = vtkImage
-                if (loadcomplete) { loadcomplete(image) }
-                loaded = 0
-                progressBarIndeterminate = false
-                statusMessages = updateState('Done.', Status.INFO)
-            })
+            }
+            if (!signal.aborted) record({kind: 'info', message: 'Done.'})
+        } catch (cause) {
+            if (!signal.aborted) record({kind: 'error', message: 'Could not load image series. ' + String(cause)}, true)
         }
     }
 
-    const getFirstImage = (map) => {
-        const firstItem = map.values().next().value
-        if (firstItem instanceof Array) {
-            return firstItem[0]
-        } else {
-            return getFirstImage(firstItem)
+    async function scanFiles() {
+        record({kind: 'running', message: 'Loading DICOM files'})
+        try {
+            const {slices, missingUIDs} = await parseDICOMFiles(props.fileList, (loaded, total) => {
+                progress = total ? loaded / total : undefined
+            }, signal)
+            if (signal.aborted) return
+            if (!slices.length && !missingUIDs) {
+                record({kind: 'error', message: 'No DICOM files found.'}, true)
+                return
+            }
+            record({kind: 'info', message: 'Found ' + (slices.length + missingUIDs) + ' DICOM files.'}, true)
+            if (missingUIDs) {
+                const count = missingUIDs + (missingUIDs === 1 ? ' file' : ' files')
+                record({kind: slices.length ? 'warning' : 'error',
+                    message: 'Skipped ' + count + ' missing a Study or Series Instance UID.'})
+            }
+            if (!slices.length) return
+
+            const groups = groupSlices(slices)
+            const studies = [...groups[0].studies.values()]
+            const series = [...studies[0].series.values()]
+            if (groups.length === 1 && studies.length === 1 && series.length === 1) {
+                await processImageSeries(series[0])
+                return
+            }
+            const multiple = groups.length > 1 ? 'patients' : studies.length > 1 ? 'studies' : 'image series'
+            record({kind: 'warning', message: 'Multiple ' + multiple + ' found.'})
+            record({kind: 'info', message: 'Select image series to load:'})
+            patients = groups
+        } catch (cause) {
+            if (!signal.aborted) record({kind: 'error', message: 'Could not read DICOM files. ' + String(cause)}, true)
         }
     }
 
     onMount(() => {
-        statusMessages = [{status: Status.RUNNING, message: "Loading DICOM files"}]
-
-        parseDICOMFiles(fileList, progressCallback)
-            .then((fileList) => {
-                const fileInfoList = fileList.filter((result) => result.isDICOM)
-
-                statusMessages = updateState(
-                    `Found ${fileInfoList.length} DICOM files.`,
-                    Status.INFO, false)
-
-                const groupedFileInfoMap = new Map()
-                fileInfoList.forEach((fileInfo) => {
-                    if (groupedFileInfoMap.has(fileInfo.patientID)) {
-                        const studies = groupedFileInfoMap.get(fileInfo.patientID)
-
-                        if (!studies.has(fileInfo.studyInstanceID)) {
-                            studies.set(fileInfo.studyInstanceID, new Map([[fileInfo.seriesInstanceID, [fileInfo]]]))
-                        } else {
-                            const series = studies.get(fileInfo.studyInstanceID)
-
-                            if (!series.has(fileInfo.seriesInstanceID)) {
-                                series.set(fileInfo.seriesInstanceID, [fileInfo])
-                            } else {
-                                series.get(fileInfo.seriesInstanceID).push(fileInfo)
-                            }
-                        }
-                    } else {
-                        groupedFileInfoMap.set(fileInfo.patientID,
-                            new Map([[fileInfo.studyInstanceID, new Map([[fileInfo.seriesInstanceID, [fileInfo]]])]]))
-                    }
-                })
-
-                let multipleSeries = false
-                if (groupedFileInfoMap.size > 1) {
-                    statusMessages = updateState("Multiple patients found.", Status.WARNING)
-                    multipleSeries = true
-                } else {
-                    const studies = groupedFileInfoMap.values().next().value
-                    if (studies.size > 1) {
-                        statusMessages = updateState("Multiple studies found.", Status.WARNING)
-                        multipleSeries = true
-                    } else {
-                        const series = studies.values().next().value
-                        if (series.size > 1) {
-                            statusMessages = updateState("Multiple image series found.", Status.WARNING)
-                            multipleSeries = true
-                        }
-                    }
-                }
-
-                if (multipleSeries) {
-                    multipleSeriesMap = new Map([...groupedFileInfoMap.entries()].sort((a, b) => {
-                        return getFirstImage(a[1]).patientName.localeCompare(getFirstImage(b[1]).patientName)
-                    }))
-                    statusMessages = updateState('Select image series to load:', Status.INFO)
-                } else {
-                    processImageSeries(fileInfoList, true)
-                }
-            })
-            .catch((_) => {
-                statusMessages = updateState('No DICOM files found.', Status.ERROR, false)
-            })
+        void scanFiles()
+        return () => lifecycle.abort()
     })
+
+    let uploadStatus = $state<'idle' | 'uploading' | 'complete' | 'error'>('idle')
+    let uploadMessage = $state('')
+    let uploadProgress = $state(0)
+
+    function uploadProgressCallback(event: ProgressEvent) {
+        if (signal.aborted || uploadStatus !== 'uploading') return
+        if (event.type === 'progress' && event.lengthComputable && event.total > 0) {
+            uploadProgress = event.loaded / event.total
+            const mb = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1)
+            uploadMessage = mb(event.loaded) + '/' + mb(event.total) + 'MB (' + (uploadProgress * 100).toFixed(0) + '%) uploaded.'
+        } else if (event.type === 'error' || event.type === 'timeout' || event.type === 'abort') {
+            uploadStatus = 'error'
+            uploadMessage = event.type === 'timeout' ? 'File upload timed out.'
+                : event.type === 'abort' ? 'Upload aborted.' : 'Error uploading file.'
+        }
+    }
+
+    const uploadImage = $derived.by(() => {
+        const {outputNRRD, upload} = props
+        const result = image
+        if (!upload || !result) return
+        if (outputNRRD && result instanceof ArrayBuffer) return () => upload(result, uploadProgressCallback)
+        if (!outputNRRD && !(result instanceof ArrayBuffer)) return () => upload(result, uploadProgressCallback)
+    })
+
+    async function startUpload() {
+        if (!uploadImage || uploadStatus !== 'idle') return
+        uploadStatus = 'uploading'
+        uploadMessage = 'Starting upload...'
+        try {
+            await uploadImage()
+            if (signal.aborted || uploadStatus !== 'uploading') return
+            uploadProgress = 1
+            uploadMessage = 'Upload complete.'
+            uploadStatus = 'complete'
+        } catch {
+            if (signal.aborted || uploadStatus !== 'uploading') return
+            uploadStatus = 'error'
+            uploadMessage = 'Error uploading file.'
+        }
+    }
 </script>
 
 <div class="viewers">
@@ -207,23 +149,23 @@
         <ul>
             {#each statusMessages as s, index}
                 <li class="k-mb-1">
-                {#if s.status === Status.RUNNING}
+                {#if s.kind === 'running'}
                     <div class="k-flex k-flex-wrap k-items-center k-gap-2">
                         {s.message}
 
                         {#if index === statusMessages.length - 1}
-                            {#if progressBarIndeterminate}
+                            {#if progress === undefined}
                                 <span class="k-loading k-loading-dots k-loading-xs"></span>
                             {:else}
                                 <progress class="k-progress k-max-w-32" value={progress}></progress>
                             {/if}
                         {/if}
                     </div>
-                {:else if s.status === Status.INFO}
+                {:else if s.kind === 'info'}
                     <div>
                         {s.message}
                     </div>
-                {:else if s.status === Status.INFO_DICOM}
+                {:else if s.kind === 'series'}
                     <div class="k-mb-1">
                         <div>DICOM series information</div>
 
@@ -231,74 +173,74 @@
                             <div class="k-flex k-gap-3">
                                 <strong>Patient</strong>
                                 <div>
-                                    <div><abbr title="Patient Identifier">ID</abbr>: {s.message.image.patientID}</div>
-                                    <div>Name: {s.message.image.patientName}</div>
-                                    {#if s.message.image.patientDateOfBirth}
-                                        <div><abbr title="Date of Birth">DOB</abbr>: {s.message.image.patientDateOfBirth}</div>
+                                    <div><abbr title="Patient Identifier">ID</abbr>: {s.series.image.patientID}</div>
+                                    <div>Name: {s.series.image.patientName}</div>
+                                    {#if s.series.image.patientDateOfBirth}
+                                        <div><abbr title="Date of Birth">DOB</abbr>: {s.series.image.patientDateOfBirth}</div>
                                     {/if}
                                 </div>
                             </div>
                             <div class="k-flex k-gap-3">
                                 <strong>Study&nbsp;&nbsp;</strong>
                                 <div>
-                                    <div>ID: {s.message.image.studyInstanceID}</div>
-                                    <div>Date: {s.message.image.studyDate}</div>
+                                    <div>ID: {s.series.image.studyInstanceID}</div>
+                                    <div>Date: {s.series.image.studyDate}</div>
                                 </div>
                             </div>
                             <div class="k-flex k-gap-3">
                                 <strong>Series&nbsp;</strong>
                                 <div>
-                                    <div>ID: {s.message.image.seriesInstanceID}</div>
-                                    {#if s.message.image.seriesDescription}<div>Description: {s.message.image.seriesDescription}</div>{/if}
-                                    <small class="k-whitespace-nowrap">{s.message.length} images</small>
+                                    <div>ID: {s.series.image.seriesInstanceID}</div>
+                                    {#if s.series.image.seriesDescription}<div>Description: {s.series.image.seriesDescription}</div>{/if}
+                                    <small class="k-whitespace-nowrap">{s.series.files.length} images</small>
                                 </div>
                             </div>
                         </div>
                     </div>
-                {:else if s.status === Status.WARNING}
+                {:else if s.kind === 'warning'}
                     <div class="k-text-warning k-font-semibold">WARNING: {s.message}</div>
-                {:else if s.status === Status.ERROR}
+                {:else if s.kind === 'error'}
                     <div class="k-text-error k-font-semibold">ERROR: {s.message}</div>
                 {/if}
                 </li>
             {/each}
         </ul>
 
-        {#if multipleSeriesMap}
+        {#if patients.length}
             <ul>
-                {#each multipleSeriesMap as [patient, studiesMap]}
+                {#each patients as patient}
                     <li class="k-p-2 k-mb-2 k-font-mono k-shadow-md k-overflow-x-scroll k-whitespace-nowrap">
                         <div class="k-flex k-gap-3">
                             <strong>Patient</strong>
                             <div>
-                                <div><abbr title="Patient Identifier">ID</abbr>: {patient}</div>
-                                <div>Name: {getFirstImage(studiesMap).patientName}</div>
-                                {#if getFirstImage(studiesMap).patientDateOfBirth}
-                                    <div><abbr title="Date of Birth">DOB</abbr>: {getFirstImage(studiesMap).patientDateOfBirth}</div>
+                                <div><abbr title="Patient Identifier">ID</abbr>: {patient.image.patientID}</div>
+                                <div>Name: {patient.image.patientName}</div>
+                                {#if patient.image.patientDateOfBirth}
+                                    <div><abbr title="Date of Birth">DOB</abbr>: {patient.image.patientDateOfBirth}</div>
                                 {/if}
 
                                 <div class="k-flex k-gap-3">
                                     <strong>Study</strong>
                                     <ul>
-                                        {#each studiesMap as [study, seriesMap]}
+                                        {#each patient.studies.values() as study}
                                             <li>
                                                 <div>
-                                                    <div>ID: {study}</div>
-                                                    <div>Date: {getFirstImage(seriesMap).studyDate}</div>
+                                                    <div>ID: {study.image.studyInstanceID}</div>
+                                                    <div>Date: {study.image.studyDate}</div>
 
                                                     <div class="k-flex k-gap-3">
                                                         <strong>Series</strong>
                                                         <ul>
-                                                            {#each seriesMap as [series, images]}
+                                                            {#each study.series.values() as series}
                                                                 <li>
                                                                     <div role="button" tabindex="0"
                                                                          class="k-text-primary hover:k-bg-base-200"
-                                                                         class:k-italic={images[0].seriesDescription.toLowerCase().includes('axial')}
-                                                                         onclick={() => { processImageSeries(images) }}
-                                                                         onkeyup={(e) => { if (e.key === "Enter" || e.key === " ") processImageSeries(images) }}>
-                                                                        <div>ID: {series}</div>
-                                                                        {#if images[0].seriesDescription}<div>Description: {images[0].seriesDescription}</div>{/if}
-                                                                        <small>{images.length} images</small>
+                                                                         class:k-italic={series.image.seriesDescription?.toLowerCase().includes('axial')}
+                                                                         onclick={() => { processImageSeries(series) }}
+                                                                         onkeyup={(e) => { if (e.key === "Enter" || e.key === " ") processImageSeries(series) }}>
+                                                                        <div>ID: {series.image.seriesInstanceID}</div>
+                                                                        {#if series.image.seriesDescription}<div>Description: {series.image.seriesDescription}</div>{/if}
+                                                                        <small>{series.files.length} images</small>
                                                                     </div>
                                                                 </li>
                                                             {/each}
@@ -316,17 +258,17 @@
             </ul>
         {/if}
 
-        {#if upload && image}
+        {#if uploadImage}
             <div class="k-flex k-items-center k-gap-3 k-mt-5">
-                <button class="k-btn" class:k-btn-primary={!uploadError} class:k-btn-error={uploadError}
-                        disabled={uploading || uploadComplete || uploadError}
-                        onclick={() => upload(image, uploadProgressCallback)}>
+                <button class="k-btn" class:k-btn-primary={uploadStatus !== 'error'} class:k-btn-error={uploadStatus === 'error'}
+                        disabled={uploadStatus !== 'idle'}
+                        onclick={startUpload}>
                     Upload image
                 </button>
-                {#if uploading || uploadComplete || uploadError}
+                {#if uploadStatus !== 'idle'}
                     <div class="k-flex k-flex-col k-flex-grow k-justify-center k-gap-1">
-                        <span class:k-text-error={uploadError} class:k-font-semibold={uploadError}>{uploadMessage}</span>
-                        <progress class="k-progress k-progress-primary k-h-3" class:k-hidden={uploadError} value={uploadProgress}></progress>
+                        <span class:k-text-error={uploadStatus === 'error'} class:k-font-semibold={uploadStatus === 'error'}>{uploadMessage}</span>
+                        <progress class="k-progress k-progress-primary k-h-3" class:k-hidden={uploadStatus === 'error'} value={uploadProgress}></progress>
                     </div>
                 {/if}
             </div>

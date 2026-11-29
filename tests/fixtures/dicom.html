@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>DICOM loader test</title></head>
+<body>
+    <input type="file" multiple aria-label="DICOM files">
+    <button id="unmount">Unmount</button>
+    <main></main>
+    <output id="complete"></output>
+    <output id="uploaded"></output>
+    <script type="module">
+        import {mount, unmount} from 'svelte'
+        import Loader from '/src/lib/loaders/dicom/DICOMLoader.svelte'
+
+        const query = new URLSearchParams(location.search)
+        let loader
+        let result
+        document.querySelector('input').onchange = event => {
+            loader = mount(Loader, {
+                target: document.querySelector('main'),
+                props: {
+                    fileList: event.currentTarget.files,
+                    outputNRRD: query.has('nrrd') || undefined,
+                    loadcomplete: query.has('uploadOnly') ? undefined : image => {
+                        result = image
+                        const value = image instanceof ArrayBuffer ? Array.from(new Uint8Array(image)) : {
+                            dimensions: image.getDimensions(), scalars: Array.from(image.getPointData().getScalars().getData()),
+                        }
+                        document.querySelector('#complete').textContent = JSON.stringify(value)
+                    },
+                    async upload(image, report) {
+                        const output = document.querySelector('#uploaded')
+                        if (query.has('uploadOnly')) {
+                            output.textContent = new TextDecoder().decode(image.slice(0, 4))
+                        } else {
+                            output.textContent = image === result ? 'Same image' : 'Different image'
+                        }
+                        report(new ProgressEvent('loadstart'))
+                        report(new ProgressEvent('progress', {lengthComputable: true, loaded: 1, total: 2}))
+                        report(new ProgressEvent('loadend'))
+                        if (query.has('reject')) throw new Error('Upload rejected')
+                    },
+                },
+            })
+        }
+        document.querySelector('#unmount').onclick = () => unmount(loader)
+    </script>
+</body>
+</html>

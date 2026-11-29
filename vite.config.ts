@@ -18,7 +18,7 @@ export default defineConfig({
         viteStaticCopy({
             targets: [
                 {
-                    src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-read-*.{js,wasm,wasm.zst}',
+                    src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-{read,write}-*.{js,wasm,wasm.zst}',
                     dest: 'pipelines',
                     rename: {stripBase: 5}
                 },

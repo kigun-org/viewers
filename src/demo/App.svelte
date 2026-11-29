@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData';
     import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
     import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";
     import type {SceneResource, ModelResource, VolumeResource} from "$lib/volume/types";
@@ -348,7 +349,7 @@
         return response.json()
     }
 
-    let dicomFiles: File[] = $state([])
+    let dicomFiles = $state<FileList | null>(null)
 
     let pdfFile: File | undefined = $state(undefined)
 
@@ -373,7 +374,7 @@
     }
 
 
-    function onLoadComplete(image) {
+    function onLoadComplete(image: vtkImageData) {
         console.log(image)
     }
 
@@ -469,8 +470,8 @@
             {:else if status === TabState.Map}
                 <MapViewer/>
             {:else if status === TabState.DICOM}
-                {#if dicomFiles.length === 0}
-                    <input type="file" onchange={e => dicomFiles = e.target.files} multiple webkitdirectory>
+                {#if !dicomFiles?.length}
+                    <input type="file" onchange={e => dicomFiles = e.currentTarget.files} multiple webkitdirectory>
                 {:else}
                     <DICOMLoader fileList={dicomFiles} loadcomplete={onLoadComplete}/>
                 {/if}
