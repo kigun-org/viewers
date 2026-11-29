@@ -1,9 +1,10 @@
 <script lang="ts">
     import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
     import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";
+    import type {SceneResource, ModelResource, VolumeResource} from "$lib/volume/types";
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
-    import {type Resource, ResourceType} from "$lib/types.ts";
+    import {type Resource, ResourceType} from "$lib/types";
     import Model from "$lib/Model.svelte";
     import Zoomable from "$lib/Zoomable.svelte";
 
@@ -21,33 +22,33 @@
 
     let status: TabState = $state(TabState.Base)
 
-    let model1: Resource = {
+    let model1: ModelResource = {
         type: ResourceType.MODEL,
         url: '/examples/models/lower.stl'
     }
 
-    let model2 = {
+    let model2: ModelResource = {
         type: ResourceType.MODEL,
         url: '/examples/models/upper.ply'
     }
 
-    let volume_fovL_resS = {
+    let volume_fovL_resS: VolumeResource = {
         type: ResourceType.VOLUME,
         url: '/examples/20231125.nrrd'
     }
 
-    let volume_fovS_resS = {
+    let volume_fovS_resS: VolumeResource = {
         type: ResourceType.VOLUME,
         url: '/examples/sample.nrrd'
     }
 
-    let volume_fosS_resL = {
+    let volume_fosS_resL: VolumeResource = {
         type: ResourceType.VOLUME,
         // url: '/examples/20240413.nrrd'
         url: '/examples/20250704.nrrd'
     }
 
-    let twoVolumes = [
+    let twoVolumes: SceneResource[] = [
         volume_fovL_resS,
         {
             type: ResourceType.VOLUME,
@@ -55,17 +56,17 @@
         },
     ]
 
-    let modelDoesNotExist = {
+    let modelDoesNotExist: ModelResource = {
         type: ResourceType.MODEL,
         url: 'blabla.stl'
     }
 
-    let volumeDoesNotExist = {
+    let volumeDoesNotExist: VolumeResource = {
         type: ResourceType.VOLUME,
         url: 'blabla.nrrd'
     }
 
-    let histology_brain = [
+    let histology_brain: SceneResource[] = [
         {
             type: ResourceType.VOLUME,
             url: '/examples/histology/adjC3_tau7_isovol_Ch3-1.tif',
@@ -83,7 +84,7 @@
         }
     ]
 
-    let histology_embryo = [
+    let histology_embryo: SceneResource[] = [
         {
             type: ResourceType.VOLUME,
             url: '/examples/histology/embryo_colorized-1.tif',
@@ -93,7 +94,7 @@
         }
     ]
 
-    let histology_ileum_tif_lores = [
+    let histology_ileum_tif_lores: SceneResource[] = [
         {
             type: ResourceType.VOLUME,
             url: '/examples/histology/ileum stack no glitch transferred colour complete-2.tif',
@@ -108,7 +109,7 @@
         }
     ]
 
-    let histology_ileum_tif = [
+    let histology_ileum_tif: SceneResource[] = [
         {
             type: ResourceType.VOLUME,
             url: '/examples/histology/ileum stack no glitch transferred colour complete-1.tif',
@@ -122,7 +123,7 @@
         }
     ]
 
-    let histology_ileum_nrrd = [
+    let histology_ileum_nrrd: SceneResource[] = [
         {
             type: ResourceType.VOLUME,
             url: '/examples/histology/ileum stack no glitch transferred colour complete-1.nrrd',
@@ -137,7 +138,7 @@
         }
     ]
 
-    let histology3 = [
+    let histology3: SceneResource[] = [
         ...histology_ileum_tif,
         {
             type: ResourceType.MODEL,
@@ -148,9 +149,9 @@
         }
     ]
 
-    let selectedResources: Resource[] | undefined = $state()
+    let selectedResources: SceneResource[] | undefined = $state()
 
-    let resources = {
+    let resources: Record<string, SceneResource[]> = {
         model_stl: [model1],
         model_ply: [model2],
         model: [model1, model2],

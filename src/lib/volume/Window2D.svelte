@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Geometry';
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Glyph';
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Volume';
@@ -27,6 +27,12 @@
     import ToolbarLocal from "./ToolbarLocal.svelte";
     import vtkMath from "@kitware/vtk.js/Common/Core/Math.js";
 
+    import type {vtkResliceCursorWidget} from '@kitware/vtk.js/Widgets/Widgets3D/ResliceCursorWidget'
+    import {planeNames, viewTypeToPlaneName} from '@kitware/vtk.js/Widgets/Widgets3D/ResliceCursorWidget/Constants'
+    import type {RGBColor, Vector3} from '@kitware/vtk.js/types'
+    import type {SliceMode} from './ViewMode'
+    import {lineHandles, sphereHandles, type SliceView} from './sliceView'
+
     let {
         viewMode,
         maximized = $bindable(),
@@ -53,26 +59,44 @@
         // [InterpolationMode.NEAREST, InterpolationMode.LINEAR, InterpolationMode.CUBIC]
         interpolationMode = InterpolationMode.LINEAR,
         windowLevelEnabled = true
+    }: {
+        viewMode: SliceMode
+        maximized: ViewMode | null
+        viewAttributes: SliceView[]
+        widget: vtkResliceCursorWidget
+        scaleInPixels: boolean
+        pointerEntered: () => void
+        pointerLeft: () => void
+        backgroundColor?: RGBColor
+        translationEnabled?: boolean
+        rotationEnabled?: boolean
+        keepOrthogonality?: boolean
+        slabMode?: SlabMode
+        slabNumberOfSlices?: number
+        interpolationMode?: InterpolationMode
+        windowLevelEnabled?: boolean
     } = $props();
 
-    let element
+    let element: HTMLDivElement
 
-    let componentState
+    let view: SliceView | undefined
 
     let sliderState = $state({min: 0, max: 0, value: 0})
 
-    function updateSliderValue(newValue) {
-        const dirProj = widget.getWidgetState().getPlanes()[viewMode.viewType].normal
+    function updateSliderValue(newValue: number) {
+        const plane = widget.getWidgetState().getPlanes()[viewMode.viewType]
+        if (!view || !plane) return
+        const dirProj = plane.normal
         const planeExtremities = widget.getPlaneExtremities(viewMode.viewType)
         const newCenter = vtkMath.multiplyAccumulate(
             planeExtremities[0],
             dirProj,
             newValue,
-            []
+            [0, 0, 0] as Vector3
         )
         widget.setCenter(newCenter)
-        componentState.widgetInstance.invokeInteractionEvent(
-            componentState.widgetInstance.getActiveInteraction()
+        view.widgetInstance.invokeInteractionEvent(
+            view.widgetInstance.getActiveInteraction()
         )
         viewAttributes.forEach((obj) => {
             obj.interactor.render()
@@ -80,7 +104,7 @@
     }
 
     export function saveScreenshot() {
-        return componentState.renderWindow.captureImages()[0]
+        return view?.renderWindow.captureImages()[0]
     }
 
     const appCursorStyles = {
@@ -137,28 +161,9 @@
         pointerEntered()
         const widgetState = widget.getWidgetState()
 
-        if (viewMode === ViewMode.AXIAL) {
-            widgetState.getAxisXinZ().setScale3(3, 3, 3)
-            widgetState.getAxisYinZ().setScale3(3, 3, 3)
-        } else {
-            widgetState.getAxisXinZ().setScale3(0.75, 0.75, 0.75)
-            widgetState.getAxisYinZ().setScale3(0.75, 0.75, 0.75)
-        }
-
-        if (viewMode === ViewMode.CORONAL) {
-            widgetState.getAxisXinY().setScale3(3, 3, 3)
-            widgetState.getAxisZinY().setScale3(3, 3, 3)
-        } else {
-            widgetState.getAxisXinY().setScale3(0.75, 0.75, 0.75)
-            widgetState.getAxisZinY().setScale3(0.75, 0.75, 0.75)
-        }
-
-        if (viewMode === ViewMode.SAGITTAL) {
-            widgetState.getAxisYinX().setScale3(3, 3, 3)
-            widgetState.getAxisZinX().setScale3(3, 3, 3)
-        } else {
-            widgetState.getAxisYinX().setScale3(0.75, 0.75, 0.75)
-            widgetState.getAxisZinX().setScale3(0.75, 0.75, 0.75)
+        for (const plane of planeNames) {
+            const scale = plane === viewTypeToPlaneName[viewMode.viewType] ? 3 : 0.75
+            for (const line of lineHandles(widgetState, plane)) line.setScale3(scale, scale, scale)
         }
 
         viewAttributes.forEach((obj) => {
@@ -170,158 +175,93 @@
         pointerLeft()
         const widgetState = widget.getWidgetState()
 
-        widgetState.getAxisXinZ().setScale3(0.75, 0.75, 0.75)
-        widgetState.getAxisYinZ().setScale3(0.75, 0.75, 0.75)
-
-        widgetState.getAxisXinY().setScale3(0.75, 0.75, 0.75)
-        widgetState.getAxisZinY().setScale3(0.75, 0.75, 0.75)
-
-        widgetState.getAxisYinX().setScale3(0.75, 0.75, 0.75)
-        widgetState.getAxisZinX().setScale3(0.75, 0.75, 0.75)
+        for (const line of lineHandles(widgetState)) line.setScale3(0.75, 0.75, 0.75)
 
         viewAttributes.forEach((obj) => {
             obj.interactor.render()
         })
     }
 
-    export function showAxisWidget() {
-        const widgetState = widget.getWidgetState()
-
-        widgetState.getAxisYinX().setVisible(true)
-        widgetState.getAxisZinX().setVisible(true)
-        widgetState.getRotationHandleYinX0().setVisible(true)
-        widgetState.getRotationHandleYinX1().setVisible(true)
-        widgetState.getRotationHandleZinX0().setVisible(true)
-        widgetState.getRotationHandleZinX1().setVisible(true)
-
-        widgetState.getAxisXinY().setVisible(true)
-        widgetState.getAxisZinY().setVisible(true)
-        widgetState.getRotationHandleXinY0().setVisible(true)
-        widgetState.getRotationHandleXinY1().setVisible(true)
-        widgetState.getRotationHandleZinY0().setVisible(true)
-        widgetState.getRotationHandleZinY1().setVisible(true)
-
-        widgetState.getAxisXinZ().setVisible(true)
-        widgetState.getAxisYinZ().setVisible(true)
-        widgetState.getRotationHandleXinZ0().setVisible(true)
-        widgetState.getRotationHandleXinZ1().setVisible(true)
-        widgetState.getRotationHandleYinZ0().setVisible(true)
-        widgetState.getRotationHandleYinZ1().setVisible(true)
-
-        widgetState.getCenterHandle().setVisible(true)
-
-        // set interpolation mode to nearest during reslicing (faster)
-        viewAttributes.forEach((obj) => {
-            obj.reslice.setInterpolationMode(InterpolationMode.NEAREST)
+    export function setAxisVisible(visible: boolean) {
+        const state = widget.getWidgetState()
+        for (const handle of [...lineHandles(state), ...sphereHandles(state)]) {
+            handle.setVisible(visible)
+        }
+        for (const obj of viewAttributes) {
+            obj.reslice.setInterpolationMode(visible ? InterpolationMode.NEAREST : interpolationMode)
             obj.interactor.render()
-        })
-    }
-
-    export function hideAxisWidget() {
-        const widgetState = widget.getWidgetState()
-
-        widgetState.getAxisYinX().setVisible(false)
-        widgetState.getAxisZinX().setVisible(false)
-        widgetState.getRotationHandleYinX0().setVisible(false)
-        widgetState.getRotationHandleYinX1().setVisible(false)
-        widgetState.getRotationHandleZinX0().setVisible(false)
-        widgetState.getRotationHandleZinX1().setVisible(false)
-
-        widgetState.getAxisXinY().setVisible(false)
-        widgetState.getAxisZinY().setVisible(false)
-        widgetState.getRotationHandleXinY0().setVisible(false)
-        widgetState.getRotationHandleXinY1().setVisible(false)
-        widgetState.getRotationHandleZinY0().setVisible(false)
-        widgetState.getRotationHandleZinY1().setVisible(false)
-
-        widgetState.getAxisXinZ().setVisible(false)
-        widgetState.getAxisYinZ().setVisible(false)
-        widgetState.getRotationHandleXinZ0().setVisible(false)
-        widgetState.getRotationHandleXinZ1().setVisible(false)
-        widgetState.getRotationHandleYinZ0().setVisible(false)
-        widgetState.getRotationHandleYinZ1().setVisible(false)
-
-        widgetState.getCenterHandle().setVisible(false)
-
-        // return to default interpolation mode when finished slicing
-        viewAttributes.forEach((obj) => {
-            obj.reslice.setInterpolationMode(interpolationMode)
-            obj.interactor.render()
-        })
+        }
     }
 
     onMount(() => {
-        // const camera = renderer.getActiveCamera()
-        // camera.setPosition(...viewMode.cameraPosition)
-        // camera.setViewUp(...viewMode.cameraUp)
+        const grw = vtkGenericRenderWindow.newInstance()
+        grw.setContainer(element)
+        grw.resize()
 
-        const grw = vtkGenericRenderWindow.newInstance();
-        grw.setContainer(element);
-        grw.resize();
-        componentState = {
-            renderWindow: grw.getRenderWindow(),
-            renderer: grw.getRenderer(),
-            GLWindow: grw.getApiSpecificRenderWindow(),
-            interactor: grw.getInteractor(),
-            widgetManager: vtkWidgetManager.newInstance(),
-            reslice: vtkImageReslice.newInstance(),
-            resliceMapper: vtkImageMapper.newInstance(),
-            resliceActor: vtkImageSlice.newInstance(),
-            orientationWidget: vtkOrientationMarkerWidget.newInstance({
-                actor: createAxes(),
-                interactor: grw.getInteractor(),
-            }),
-            slider: sliderState
-        };
+        const renderer = grw.getRenderer()
+        const interactor = grw.getInteractor()
+        renderer.getActiveCamera().setParallelProjection(true)
+        renderer.setBackground(...backgroundColor)
+        interactor.setInteractorStyle(windowLevelEnabled
+            ? vtkInteractorStyleImage.newInstance()
+            : vtkInteractorStyleTrackballCamera.newInstance())
+        interactor.onPointerEnter(handlePointerEnter)
+        interactor.onPointerLeave(handlePointerLeave)
 
-        componentState.renderer.getActiveCamera().setParallelProjection(true)
-        componentState.renderer.setBackground(...backgroundColor)
-        componentState.renderWindow.addRenderer(componentState.renderer)
-        componentState.renderWindow.addView(componentState.GLWindow)
-        componentState.renderWindow.setInteractor(componentState.interactor)
-        componentState.interactor.setView(componentState.GLWindow)
-        componentState.interactor.initialize()
-        componentState.widgetManager.setRenderer(componentState.renderer)
-        componentState.interactor.setInteractorStyle(windowLevelEnabled ?
-            vtkInteractorStyleImage.newInstance()
-            : vtkInteractorStyleTrackballCamera.newInstance()
-        )
-        componentState.interactor.onPointerEnter(handlePointerEnter)
-        componentState.interactor.onPointerLeave(handlePointerLeave)
-
-        componentState.widgetInstance = componentState.widgetManager.addWidget(widget, viewMode.viewType)
-        componentState.widgetInstance.setEnableTranslation(translationEnabled)
-        componentState.widgetInstance.setEnableRotation(rotationEnabled)
-        componentState.widgetInstance.setScaleInPixels(scaleInPixels)
-        componentState.widgetInstance.setKeepOrthogonality(keepOrthogonality)
-        componentState.widgetInstance.setCursorStyles(appCursorStyles)
-        componentState.widgetManager.enablePicking()
+        const widgetManager = vtkWidgetManager.newInstance()
+        widgetManager.setRenderer(renderer)
+        const widgetInstance = widgetManager.addWidget(widget, viewMode.viewType)
+        if (!widgetInstance) {
+            widgetManager.delete()
+            grw.delete()
+            throw new Error('Could not attach the reslice cursor to the slice view.')
+        }
+        widgetInstance.setEnableTranslation(translationEnabled)
+        widgetInstance.setEnableRotation(rotationEnabled)
+        widgetInstance.setScaleInPixels(scaleInPixels)
+        widgetInstance.setKeepOrthogonality(keepOrthogonality)
+        widgetInstance.setCursorStyles(appCursorStyles)
+        widgetManager.enablePicking()
         // Use to update all renderers buffer when actors are moved
-        componentState.widgetManager.setCaptureOn(CaptureOn.MOUSE_MOVE)
+        widgetManager.setCaptureOn(CaptureOn.MOUSE_MOVE)
 
-        componentState.reslice.setSlabMode(slabMode) // On change: updateViews()
-        componentState.reslice.setSlabNumberOfSlices(slabNumberOfSlices) // On change: updateViews()
-        componentState.reslice.setInterpolationMode(interpolationMode)
-        componentState.reslice.setTransformInputSampling(false)
-        componentState.reslice.setAutoCropOutput(true)
-        componentState.reslice.setOutputDimensionality(2)
+        const reslice = vtkImageReslice.newInstance()
+        reslice.setSlabMode(slabMode) // On change: updateViews()
+        reslice.setSlabNumberOfSlices(slabNumberOfSlices) // On change: updateViews()
+        reslice.setInterpolationMode(interpolationMode)
+        reslice.setTransformInputSampling(false)
+        reslice.setAutoCropOutput(true)
+        reslice.setOutputDimensionality(2)
 
-        componentState.resliceMapper.setInputConnection(componentState.reslice.getOutputPort())
-        componentState.resliceMapper.setPreferSizeOverAccuracy(true)
+        const resliceMapper = vtkImageMapper.newInstance()
+        resliceMapper.setInputConnection(reslice.getOutputPort())
+        resliceMapper.setPreferSizeOverAccuracy(true)
 
-        componentState.resliceActor.setMapper(componentState.resliceMapper)
-        // componentState.resliceActor.getProperty().setColorWindow(...)
-        // componentState.resliceActor.getProperty().setColorLevel(...)
+        const resliceActor = vtkImageSlice.newInstance()
+        resliceActor.setMapper(resliceMapper)
 
-        componentState.orientationWidget.setEnabled(true)
-        componentState.orientationWidget.setViewportCorner(
+        const orientationWidget = vtkOrientationMarkerWidget.newInstance({actor: createAxes(), interactor})
+        orientationWidget.setEnabled(true)
+        orientationWidget.setViewportCorner(
             vtkOrientationMarkerWidget.Corners.BOTTOM_RIGHT
         )
-        componentState.orientationWidget.setViewportSize(0.15)
-        componentState.orientationWidget.setMinPixelSize(100) // 50
-        componentState.orientationWidget.setMaxPixelSize(300) // 200
+        orientationWidget.setViewportSize(0.15)
+        orientationWidget.setMinPixelSize(100) // 50
+        orientationWidget.setMaxPixelSize(300) // 200
 
+        const componentState: SliceView = {
+            viewType: viewMode.viewType, renderer, interactor, renderWindow: grw.getRenderWindow(),
+            reslice, resliceActor, widgetInstance, slider: sliderState,
+        }
+        view = componentState
         viewAttributes.push(componentState)
+        return () => {
+            view = undefined
+            viewAttributes.splice(viewAttributes.indexOf(componentState), 1)
+            orientationWidget.delete()
+            widgetManager.delete()
+            grw.delete()
+        }
     })
 </script>
 

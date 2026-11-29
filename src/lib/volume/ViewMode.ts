@@ -2,7 +2,7 @@ import {ViewTypes} from "@kitware/vtk.js/Widgets/Core/WidgetManager/Constants";
 // import {SlicingMode} from "@kitware/vtk.js/Rendering/Core/ImageMapper/Constants";
 import {getColorRGBString} from "./colors.js";
 
-export const ViewMode= {
+export const ViewMode = {
     AXIAL: {
         label: "Axial",
         viewType: ViewTypes.XY_PLANE,
@@ -25,16 +25,7 @@ export const ViewMode= {
         label: "3D",
         color: "rgba(224,224,224,1)"
     }
-}
+} as const
 
-export function getViewTypes(i) {
-    let viewType
-
-    switch (i) {
-        case 0: viewType = ViewMode.AXIAL.viewType; break;
-        case 1: viewType = ViewMode.CORONAL.viewType; break;
-        case 2: viewType = ViewMode.SAGITTAL.viewType; break;
-    }
-
-    return viewType
-}
+export type ViewMode = (typeof ViewMode)[keyof typeof ViewMode]
+export type SliceMode = Exclude<ViewMode, typeof ViewMode.THREE_D>

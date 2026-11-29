@@ -6,7 +6,7 @@
         maximized = $bindable()
     }: {
         viewMode: ViewMode,
-        maximized: boolean
+        maximized: ViewMode | null
     } = $props();
 
     function maximize() {

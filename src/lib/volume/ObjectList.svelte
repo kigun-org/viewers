@@ -1,18 +1,26 @@
-<script>
+<script lang="ts">
+    import type {DisplayModel, DisplayVolume} from './types'
+
     let {
         models = $bindable(),
         volume = $bindable(),
         updateShift,
         updateClipPlane,
         visible = true
+    }: {
+        models: DisplayModel[]
+        volume?: DisplayVolume
+        updateShift: (value: number) => void
+        updateClipPlane: () => void
+        visible?: boolean
     } = $props();
 
     let shift = $state(0)
 
-    function generateModelColor(visible, params) {
+    function generateModelColor({visible, params, showTexture}: DisplayModel) {
         if (!visible) {
             return 'transparent'
-        } else if (params.showTexture) {
+        } else if (showTexture) {
             return `linear-gradient(rgba(255, 0, 0, ${params.opacity / 3}),
             rgba(255, 165, 0, ${params.opacity / 3}),
             rgba(255, 255, 0, ${params.opacity / 3}),
@@ -26,7 +34,7 @@
         }
     }
 
-    function _updateShift(newValue) {
+    function _updateShift(newValue: number) {
         shift = newValue
         updateShift(shift)
     }
@@ -74,14 +82,14 @@
 
             {#if model.visible}
                 <div class="k-flex k-gap-2">
-                    <div class="k-w-4 k-ml-1" style:background={generateModelColor(model.visible, model.params)}></div>
+                    <div class="k-w-4 k-ml-1" style:background={generateModelColor(model)}></div>
                     <div class="k-flex-auto">
-                        {#if model.params.hasTexture}
+                        {#if model.hasTexture}
                             <div class="k-form-control">
                                 <label class="k-label k-cursor-pointer">
                                     <span>Show colors</span>
                                     <input type="checkbox" class="k-checkbox k-checkbox-sm"
-                                           bind:checked={model.params.showTexture} />
+                                           bind:checked={model.showTexture} />
                                 </label>
                             </div>
                         {/if}

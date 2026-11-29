@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {onMount, tick} from 'svelte'
+    import {onMount} from 'svelte'
 
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Geometry';
     import '@kitware/vtk.js/Rendering/OpenGL/Profiles/Volume';
@@ -20,69 +20,59 @@
     import vtkBox from "@kitware/vtk.js/Common/DataModel/Box.js";
     import vtkMath from "@kitware/vtk.js/Common/Core/Math.js";
 
+    import type {DisplayModel, DisplayVolume, Clip} from './types'
+    import type {Vector3} from '@kitware/vtk.js/types'
+    import type vtkRenderer from '@kitware/vtk.js/Rendering/Core/Renderer'
+    import type vtkRenderWindow from '@kitware/vtk.js/Rendering/Core/RenderWindow'
+
     let {
         maximized = $bindable(),
         showToolbar,
         models = $bindable(),
         volume = $bindable()
-    } = $props();
+    }: {
+        maximized: ViewMode | null
+        showToolbar: boolean
+        models: DisplayModel[]
+        volume?: DisplayVolume
+    } = $props()
 
-    let containerElement = $state()
-
-    let clipPlane = undefined
-    let clipPlaneNormal = undefined
-    let clipPlaneStart = undefined
-
-    let renderer
-    let renderWindow
+    let containerElement: HTMLDivElement
+    let clipPlane: vtkPlane | undefined
+    let clipPlaneNormal: Vector3 | undefined
+    let clipPlaneStart: Vector3 | undefined
+    let renderer: vtkRenderer | undefined
+    let renderWindow = $state.raw<vtkRenderWindow>()
+    const modelActors = new Map<DisplayModel, vtkActor>()
+    let volumeActor: vtkVolume | undefined
 
     $effect(() => {
-        // run when model parameters change
+        if (!renderWindow) return
         for (const model of models) {
-            model.visible,
-            model.params.opacity,
-            model.params.showTexture
+            const actor = modelActors.get(model)
+            if (!actor) continue
+            actor.setVisibility(model.visible)
+            actor.getProperty().setOpacity(model.params.opacity)
+            actor.getMapper()?.setScalarVisibility(model.showTexture)
         }
-
-        tick().then(() => {
-            if (!renderWindow) return
-            renderWindow.render()
-        })
+        if (volume && volumeActor) {
+            volumeActor.setVisibility(volume.visible)
+            updateClip(volume.clip)
+        }
+        renderWindow.render()
     })
 
-    $effect(() => {
-        // run when volume visibility changes
-        volume && volume.visible
-
-        tick().then(() => {
-            if (!renderWindow) return
-            renderWindow.render()
-        })
-    })
-
-    $effect(() => {
-        if (!volume || !volume.clip) return
-        updateClip(volume.clip)
-    })
-
-    function createModel(model_resource) {
+    function createModel(model_resource: DisplayModel) {
         const mapper = vtkMapper.newInstance({scalarVisibility: false})
         const actor = vtkActor.newInstance()
 
-        actor.getProperty().setColor(model_resource.params.color)
+        actor.getProperty().setColor(...model_resource.params.color)
         actor.getProperty().setOpacity(model_resource.params.opacity)
 
         actor.setMapper(mapper)
         mapper.setInputData(model_resource.source)
 
-        if (model_resource.source.getPointData().getScalars()) {
-            model_resource.params.hasTexture = true
-            model_resource.params.showTexture = true
-            mapper.setScalarVisibility(true)
-        } else {
-            model_resource.params.hasTexture = false
-            model_resource.params.showTexture = false
-        }
+        mapper.setScalarVisibility(model_resource.showTexture)
 
         return actor
     }
@@ -106,7 +96,7 @@
         return dist * 4
     }
 
-    function createVolume(volume_resource) {
+    function createVolume(volume_resource: DisplayVolume) {
         const mapper = vtkVolumeMapper.newInstance()
         const actor = vtkVolume.newInstance()
 
@@ -154,10 +144,10 @@
         // actor.getProperty().setGradientOpacityMaximumOpacity(0, 1.0)
 
         actor.getProperty().setShade(volume_resource.params.shading)
-        actor.getProperty().setAmbient(volume_resource.params.ambient)
-        actor.getProperty().setDiffuse(volume_resource.params.diffuse)
-        actor.getProperty().setSpecular(volume_resource.params.specular)
-        actor.getProperty().setSpecularPower(volume_resource.params.specular_power)
+        if (volume_resource.params.ambient !== undefined) actor.getProperty().setAmbient(volume_resource.params.ambient)
+        if (volume_resource.params.diffuse !== undefined) actor.getProperty().setDiffuse(volume_resource.params.diffuse)
+        if (volume_resource.params.specular !== undefined) actor.getProperty().setSpecular(volume_resource.params.specular)
+        if (volume_resource.params.specular_power !== undefined) actor.getProperty().setSpecularPower(volume_resource.params.specular_power)
 
         return actor
     }
@@ -177,41 +167,44 @@
         }
     }
 
-    export function updateShift(newValue) {
+    export function updateShift(newValue: number) {
+        if (!volume || !volumeActor || !renderWindow) return
         const piecewiseFunction = vtkPiecewiseFunction.newInstance()
         Array.from(volume.params.piecewise).forEach((e) => {
             piecewiseFunction.addPoint(e[0] + newValue, e[1])
         })
-        volume.actor.getProperty().setScalarOpacity(0, piecewiseFunction)
+        volumeActor.getProperty().setScalarOpacity(0, piecewiseFunction)
 
         renderWindow.render()
     }
 
-    function updateClip(clip) {
+    function updateClip(clip: Clip) {
+        const mapper = volumeActor?.getMapper()
+        if (!mapper) return
         if (!clipPlaneNormal) {
             // running for the first time, initialize the update clip plane
             updateClipPlane()
         }
 
+        if (!clipPlaneNormal || !clipPlaneStart || !clipPlane) return
         if (clip.enabled) {
-            const normal = clipPlaneNormal.slice()
+            const normal: Vector3 = [...clipPlaneNormal]
             vtkMath.multiplyScalar(normal, clip.position)
 
-            const newPlaneOrigin = []
+            const newPlaneOrigin: Vector3 = [0, 0, 0]
             vtkMath.add(clipPlaneStart, normal, newPlaneOrigin)
             clipPlane.setOrigin(newPlaneOrigin)
 
-            if (volume.actor.getMapper().getNumberOfClippingPlanes() === 0) {
-                volume.actor.getMapper().addClippingPlane(clipPlane)
+            if (mapper.getNumberOfClippingPlanes() === 0) {
+                mapper.addClippingPlane(clipPlane)
             }
         } else {
-            volume.actor.getMapper().removeAllClippingPlanes()
+            mapper.removeAllClippingPlanes()
         }
-
-        renderWindow.render()
     }
 
     export function updateClipPlane() {
+        if (!volume || !renderer || !volumeActor) return
         if (!clipPlane) {
             clipPlane = vtkPlane.newInstance()
         }
@@ -222,23 +215,25 @@
         clipPlane.setNormal(clipPlaneNormal)
 
         // calculate intersection of normal to camera going through center of volume with volume bounding box
-        const bounds = volume.actor.getMapper().getBounds()
+        const bounds = volumeActor.getMapper()?.getBounds()
+        if (!bounds) return
         const box = vtkBox.newInstance()
         box.addBounds(bounds)
 
-        const normalExtended = clipPlaneNormal.slice()
+        const normalExtended: Vector3 = [...clipPlaneNormal]
         vtkMath.multiplyScalar(normalExtended, 1000)
 
         const volumeCenter = volume.source.getCenter()
 
-        const start = []
+        const start: Vector3 = [0, 0, 0]
         vtkMath.subtract(volumeCenter, normalExtended, start)
 
-        const end = []
+        const end: Vector3 = [0, 0, 0]
         vtkMath.add(volumeCenter, normalExtended, end)
 
         const boxIntersection = box.intersectWithLine(start, end)
 
+        if (!boxIntersection) return
         clipPlaneStart = boxIntersection.x1
         const clipPlaneEnd = boxIntersection.x2
 
@@ -250,7 +245,7 @@
     }
 
     export function saveScreenshot() {
-        return renderWindow.captureImages()[0]
+        return renderWindow?.captureImages()[0]
     }
 
     onMount(() => {
@@ -262,23 +257,31 @@
         renderWindow = genericRenderWindow.getRenderWindow();
 
         const iStyle = createTrackballNoHotkeysStyle()
-        renderWindow.getInteractor().setInteractorStyle(iStyle)
+        genericRenderWindow.getInteractor().setInteractorStyle(iStyle)
 
         renderer.setBackground([0.95, 0.95, 0.95]);
         const camera = renderer.getActiveCamera()
         camera.setParallelProjection(true)
 
         for (const model of models) {
-            model.actor = createModel(model)
-            renderer.addActor(model.actor)
+            const actor = createModel(model)
+            modelActors.set(model, actor)
+            renderer.addActor(actor)
         }
 
         if (volume !== undefined) {
-            volume.actor = createVolume(volume)
-            renderer.addVolume(volume.actor)
+            volumeActor = createVolume(volume)
+            renderer.addVolume(volumeActor)
         }
 
         resetCamera()
+        if (volume) updateClipPlane()
+        return () => {
+            renderWindow = undefined
+            renderer = undefined
+            modelActors.clear()
+            genericRenderWindow.delete()
+        }
     })
 </script>
 

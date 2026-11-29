@@ -1,0 +1,9 @@
+solid triangle
+  facet normal 0 0 1
+    outer loop
+      vertex 0 0 1
+      vertex 2 0 1
+      vertex 0 2 1
+    endloop
+  endfacet
+endsolid triangle

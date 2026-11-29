@@ -1,23 +1,8 @@
-<script>
+<script lang="ts">
     import ObjectList from "./ObjectList.svelte";
 
-    /**
-     * @typedef {Object} Props
-     * @property {any} objectListVisible
-     * @property {boolean} [showWindowLevelButton]
-     * @property {any} showScreenshotButton
-     * @property {boolean} [toolbarBackground]
-     * @property {any} models
-     * @property {any} volume
-     *
-     * @property {any} resetCamera
-     * @property {any} resetWindowLevel
-     * @property {any} updateShift
-     * @property {any} updateClipPlane
-     * @property {any} screenshot
-     */
+    import type {DisplayModel, DisplayVolume} from './types'
 
-    /** @type {Props} */
     let {
         objectListVisible = $bindable(),
         showWindowLevelButton = true,
@@ -30,6 +15,18 @@
         updateShift,
         updateClipPlane,
         screenshot
+    }: {
+        objectListVisible: boolean
+        showWindowLevelButton?: boolean
+        showScreenshotButton: boolean
+        toolbarBackground?: boolean
+        models: DisplayModel[]
+        volume?: DisplayVolume
+        resetCamera: () => void
+        resetWindowLevel: () => void
+        updateShift: (value: number) => void
+        updateClipPlane: () => void
+        screenshot: () => void
     } = $props();
 
     let objectCount = $derived(models.length + (volume !== undefined ? 1 : 0))

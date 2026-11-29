@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Volume viewer test</title>
+    <style>main { width: 480px }</style>
+</head>
+<body>
+    <main></main>
+    <img alt="Captured screenshot">
+    <button id="unmount">Unmount</button>
+    <script type="module">
+        import {mount, unmount} from 'svelte'
+        import Viewer from '/src/lib/VolumeViewer.svelte'
+        const model = Object.freeze({type: 'MODEL', url: 'triangle.stl', params: null})
+        const volume = Object.freeze({type: 'VOLUME', url: 'cube.nrrd', params: Object.freeze({normalize_range: true})})
+        const mode = new URLSearchParams(location.search).get('scene')
+        const resources = mode === 'model' ? [model] : mode === 'duplicate' ? [volume, volume] : [model, volume]
+        const viewer = mount(Viewer, {
+            target: document.querySelector('main'),
+            props: {
+                resources,
+                mediaURL: '/tests/fixtures/',
+                screenshotCallback(blob) {
+                    const image = document.querySelector('img')
+                    image.dataset.type = blob.type
+                    image.src = URL.createObjectURL(blob)
+                },
+            },
+        })
+        document.querySelector('#unmount').onclick = () => unmount(viewer)
+    </script>
+</body>
+</html>
