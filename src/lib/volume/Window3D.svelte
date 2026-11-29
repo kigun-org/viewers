@@ -14,6 +14,8 @@
     import vtkVolume from "@kitware/vtk.js/Rendering/Core/Volume";
     import vtkPlane from "@kitware/vtk.js/Common/DataModel/Plane";
 
+    import {viewBackground} from './colors'
+    import {colorChannelMax} from './renderProfile'
     import {ViewMode} from "./ViewMode";
     import {createTrackballNoHotkeysStyle} from "./interactorStyles.js";
     import ToolbarLocal from "./ToolbarLocal.svelte";
@@ -109,6 +111,11 @@
         Array.from(volume_resource.params.color_transfer).forEach((e) => {
             lookupTable.addRGBPoint(e[0], e[1], e[2], e[3])
         })
+
+        // Direct RGB uses this input range even when there is no color lookup table.
+        if (volume_resource.params.rgb && !volume_resource.params.color_transfer.length) {
+            lookupTable.setMappingRange(0, colorChannelMax(volume_resource.source.getPointData().getScalars().getData()))
+        }
 
         const piecewiseFunction = vtkPiecewiseFunction.newInstance()
         Array.from(volume_resource.params.piecewise).forEach((e) => {
@@ -259,7 +266,7 @@
         const iStyle = createTrackballNoHotkeysStyle()
         genericRenderWindow.getInteractor().setInteractorStyle(iStyle)
 
-        renderer.setBackground([0.95, 0.95, 0.95]);
+        renderer.setBackground(...viewBackground);
         const camera = renderer.getActiveCamera()
         camera.setParallelProjection(true)
 
@@ -271,6 +278,14 @@
 
         if (volume !== undefined) {
             volumeActor = createVolume(volume)
+            const view = genericRenderWindow.getApiSpecificRenderWindow()
+            const type = volume.source.getPointData().getScalars().getDataType()
+            // Firefox can upload norm16 textures but sample them incorrectly with LINEAR.
+            if ((type === 'Int16Array' || type === 'Uint16Array') &&
+                /Firefox\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent) &&
+                'get3DContext' in view && view.get3DContext()?.getExtension('EXT_texture_norm16')) {
+                volumeActor.getProperty().setInterpolationTypeToNearest()
+            }
             renderer.addVolume(volumeActor)
         }
 

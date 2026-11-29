@@ -3,6 +3,7 @@
     import DICOMLoader from "$lib/loaders/dicom/DICOMLoader.svelte";
     import PDFLoader from "$lib/loaders/pdf/PDFLoader.svelte";
     import type {SceneResource, ModelResource, VolumeResource} from "$lib/volume/types";
+    import {boneProfile} from "$lib/volume/renderProfile";
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
     import {type Resource, ResourceType} from "$lib/types";
@@ -35,18 +36,21 @@
 
     let volume_fovL_resS: VolumeResource = {
         type: ResourceType.VOLUME,
-        url: '/examples/20231125.nrrd'
+        url: '/examples/20231125.nrrd',
+        params: boneProfile
     }
 
     let volume_fovS_resS: VolumeResource = {
         type: ResourceType.VOLUME,
-        url: '/examples/sample.nrrd'
+        url: '/examples/sample.nrrd',
+        params: boneProfile
     }
 
     let volume_fosS_resL: VolumeResource = {
         type: ResourceType.VOLUME,
         // url: '/examples/20240413.nrrd'
-        url: '/examples/20250704.nrrd'
+        url: '/examples/20250704.nrrd',
+        params: boneProfile
     }
 
     let twoVolumes: SceneResource[] = [
@@ -72,6 +76,7 @@
             type: ResourceType.VOLUME,
             url: '/examples/histology/adjC3_tau7_isovol_Ch3-1.tif',
             params: {
+                window: 255, level: 127.5, shading: false,
                 "color_transfer": [
                     [100.0, 0.2, 0.2, 0.2],
                     [150.0, 1.0, 0.0, 0.0]
@@ -98,44 +103,21 @@
     let histology_ileum_tif_lores: SceneResource[] = [
         {
             type: ResourceType.VOLUME,
-            url: '/examples/histology/ileum stack no glitch transferred colour complete-2.tif',
-            params: {
-                // For a white background
-                rgb: true,
-                "piecewise": [
-                    [353.0, 0.1],
-                    [355.0, 0.0]
-                ],
-            }
+            url: '/examples/histology/ileum stack no glitch transferred colour complete-2.tif'
         }
     ]
 
     let histology_ileum_tif: SceneResource[] = [
         {
             type: ResourceType.VOLUME,
-            url: '/examples/histology/ileum stack no glitch transferred colour complete-1.tif',
-            params: {
-                rgb: true,
-                "piecewise": [
-                    [353.0, 0.1],
-                    [355.0, 0.0]
-                ],
-            }
+            url: '/examples/histology/ileum stack no glitch transferred colour complete-1.tif'
         }
     ]
 
     let histology_ileum_nrrd: SceneResource[] = [
         {
             type: ResourceType.VOLUME,
-            url: '/examples/histology/ileum stack no glitch transferred colour complete-1.nrrd',
-            params: {
-                rgb: true,
-                "piecewise": [
-                    [353.0, 0.1],
-                    [355.0, 0.0]
-                ],
-
-            }
+            url: '/examples/histology/ileum stack no glitch transferred colour complete-1.nrrd'
         }
     ]
 

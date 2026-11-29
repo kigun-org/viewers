@@ -4,6 +4,10 @@ import {wrapImplicitVR} from './implicitVR'
 
 setPipelinesBaseUrl(import.meta.env.BASE_URL + 'pipelines')
 
+// Carry display metadata through the DICOM → NRRD conversion.
+const paddingTags = ['0028|0120', '0028|0121', '0028|1052', '0028|1053']
+const displayTags = ['0028|1050', '0028|1051', ...paddingTags]
+
 export type Slice = {
     file: File
     patientID: string
@@ -15,9 +19,10 @@ export type Slice = {
     seriesDescription?: string
     sopInstanceUID?: string
     frames: number
+    displayTags: Map<string, string>
 }
 
-export type Series = {image: Slice, files: File[]}
+export type Series = {image: Slice, files: File[], displayTags: Map<string, string>}
 type Study = {image: Slice, series: Map<string | Slice, Series>}
 export type Patient = {image: Slice, studies: Map<string, Study>}
 
@@ -52,7 +57,7 @@ export async function parseDICOMFiles(fileList: FileList | readonly File[], repo
                     const result = await readDicomTags(wrapped ?? {path: file.name, data: new Uint8Array(buffer)}, {
                         webWorker: worker,
                         tagsToRead: {tags: ['0010|0020', '0010|0010', '0010|0030', '0008|0021', '0008|103e',
-                            '0020|000d', '0020|000e', '0008|0018', '0028|0008']},
+                            '0020|000d', '0020|000e', '0008|0018', '0028|0008', ...displayTags]},
                     })
                     file = wrapped ?? file
                     tags = new Map(result.tags)
@@ -82,6 +87,7 @@ export async function parseDICOMFiles(fileList: FileList | readonly File[], repo
                 const frames = Number(tags.get('0028|0008'))
                 slices.push({
                     file, patientID, studyInstanceID, seriesInstanceID, sopInstanceUID,
+                    displayTags: new Map([...tags].filter(([tag]) => displayTags.includes(tag))),
                     frames: Number.isSafeInteger(frames) && frames > 1 ? frames : 1,
                     patientName: tags.get('0010|0010'),
                     patientDateOfBirth: tags.get('0010|0030'),
@@ -112,8 +118,16 @@ export function groupSlices(slices: Slice[]): Patient[] {
         const key = slice.frames > 1 ? slice : slice.seriesInstanceID
         let series = study.series.get(key)
         if (!series) {
-            series = {image: slice, files: []}
+            const metadata = new Map(slice.displayTags)
+            if (!metadata.has('0028|0120')) for (const tag of paddingTags) metadata.delete(tag)
+            series = {image: slice, files: [], displayTags: metadata}
             study.series.set(key, series)
+        } else if (series.displayTags.has('0028|0120')) {
+            const metadata = series.displayTags
+            if (paddingTags.some(tag => slice.displayTags.get(tag) !== metadata.get(tag))) {
+                // Per-slice padding or rescaling cannot be represented by one volume-wide interval.
+                for (const tag of paddingTags) metadata.delete(tag)
+            }
         }
         series.files.push(slice.file)
     }

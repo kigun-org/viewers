@@ -88,6 +88,23 @@ test('returns compressed signed-16-bit NRRD and reports a rejected upload', asyn
     await expect(page.getByText('Upload complete.')).toHaveCount(0)
 })
 
+test('NRRD preserves fractional rescaled voxels above the int16 range and source window/level', async ({page}) => {
+    const files = [0, 1].map(z => slice(z + '.dcm', {z, value: 10, rescale: [0.5, 70000], windowLevel: [300, 70000]}))
+    await page.goto(fixture + '?nrrd')
+    await page.getByLabel('DICOM files').setInputFiles(files)
+    await expect(page.getByText('Done.', {exact: true})).toBeVisible()
+    const bytes = Buffer.from(JSON.parse(await page.locator('#complete').innerText()))
+    const end = bytes.indexOf('\n\n')
+    const header = bytes.toString('ascii', 0, end)
+    expect(header).toContain('type: double')
+    expect(header).toContain('0028|1050:=70000')
+    expect(header).toContain('0028|1051:=300')
+    const voxels = gunzipSync(bytes.subarray(end + 2))
+    const values = Array.from({length: 8}, (_, i) =>
+        header.includes('endian: little') ? voxels.readDoubleLE(8 * i) : voxels.readDoubleBE(8 * i))
+    expect(values).toEqual([70005, 70005.5, 70006, 70006.5, 70005, 70005.5, 70006, 70006.5])
+})
+
 test('uploads NRRD with Portfolio’s upload-only props and tears down', async ({page}) => {
     await page.goto(fixture + '?nrrd&uploadOnly')
     await page.getByLabel('DICOM files').setInputFiles([first, second])

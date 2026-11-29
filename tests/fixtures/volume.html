@@ -14,8 +14,21 @@
         import Viewer from '/src/lib/VolumeViewer.svelte'
         const model = Object.freeze({type: 'MODEL', url: 'triangle.stl', params: null})
         const volume = Object.freeze({type: 'VOLUME', url: 'cube.nrrd', params: Object.freeze({normalize_range: true})})
-        const mode = new URLSearchParams(location.search).get('scene')
-        const resources = mode === 'model' ? [model] : mode === 'duplicate' ? [volume, volume] : [model, volume]
+        const query = new URLSearchParams(location.search)
+        const mode = query.get('scene')
+        const components = Number(query.get('components'))
+        const low = Number(query.get('low')), high = Number(query.get('high'))
+        const scenes = {
+            phantom: [{type: 'VOLUME', url: 'phantom.nrrd', params: {
+                rgb: components > 1, shading: false, window: high - low, level: (high + low) / 2,
+                color_transfer: components > 1 ? [] : [[low, 0, 0, 0], [high, 1, 1, 1]],
+                piecewise: [[low, 0], [low + (high - low) * .15, 0], [high, .7]],
+            }}],
+            model: [model],
+            duplicate: [volume, volume],
+            rgb: [{type: 'VOLUME', url: 'rgb.nrrd', params: {rgb: true, window: 255, level: 127.5}}],
+        }
+        const resources = scenes[mode] ?? [model, volume]
         const viewer = mount(Viewer, {
             target: document.querySelector('main'),
             props: {

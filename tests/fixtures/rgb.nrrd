@@ -1,0 +1,19 @@
+NRRD0005
+type: unsigned char
+dimension: 4
+sizes: 3 3 3 3
+kinds: RGB-color domain domain domain
+encoding: ascii
+space: left-posterior-superior
+space directions: none (1,0,0) (0,1,0) (0,0,1)
+space origin: (0,0,0)
+
+32 128 212  32 128 212  228 85 15
+32 128 212  32 128 212  228 85 15
+32 128 212  32 128 212  228 85 15
+32 128 212  32 128 212  228 85 15
+32 128 212  32 128 212  228 85 15
+32 128 212  32 128 212  228 85 15
+32 128 212  32 128 212  228 85 15
+32 128 212  32 128 212  228 85 15
+32 128 212  32 128 212  228 85 15

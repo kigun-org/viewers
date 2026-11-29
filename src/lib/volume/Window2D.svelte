@@ -30,6 +30,7 @@
     import type {vtkResliceCursorWidget} from '@kitware/vtk.js/Widgets/Widgets3D/ResliceCursorWidget'
     import {planeNames, viewTypeToPlaneName} from '@kitware/vtk.js/Widgets/Widgets3D/ResliceCursorWidget/Constants'
     import type {RGBColor, Vector3} from '@kitware/vtk.js/types'
+    import {viewBackground} from './colors'
     import type {SliceMode} from './ViewMode'
     import {lineHandles, sphereHandles, type SliceView} from './sliceView'
 
@@ -45,7 +46,7 @@
         pointerEntered,
         pointerLeft,
 
-        backgroundColor = [0.1, 0.1, 0.15],
+        backgroundColor = viewBackground,
 
         translationEnabled = true,
         rotationEnabled = true,

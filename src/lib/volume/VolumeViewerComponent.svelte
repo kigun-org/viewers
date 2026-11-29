@@ -13,8 +13,7 @@
     import ToolbarGlobal from "./ToolbarGlobal.svelte";
     import Window2D from "./Window2D.svelte";
     import Window3D from "./Window3D.svelte";
-    import vtkImageData from "@kitware/vtk.js/Common/DataModel/ImageData.js";
-    import vtkDataArray from "@kitware/vtk.js/Common/Core/DataArray.js";
+    import {InterpolationMode} from '@kitware/vtk.js/Imaging/Core/AbstractImageInterpolator/Constants'
     import type {DisplayModel, DisplayVolume, LoadedScene, VolumeProps} from './types'
     import {lineHandles, sphereHandles, colorHandles, type SliceView} from './sliceView'
 
@@ -45,6 +44,8 @@
 
     /* Only show 2D views if viewing a volume */
     const show2D = loaded.volume !== undefined
+    // vtk.js 38's linear reslicer reads packed RGB channels from adjacent voxels.
+    const interpolationMode = loaded.volume?.params.rgb ? InterpolationMode.NEAREST : InterpolationMode.LINEAR
 
     /* Show object list if more than one model/volume is loaded */
     let objectListVisible = loaded.models.length > 1 || show2D
@@ -208,54 +209,13 @@
 
             initWidgetState()
 
-            // Make a grayscale copy for the 2D windows,
-            // which can't seem to display a color image
-            let ds = volume.source
-            if (volume.params && volume.params.rgb) {
-                const scalars = ds.getPointData().getScalars();
-                const size = scalars.getNumberOfTuples();
-                const rawArray = scalars.getData();
-                const targetTupleSize = 1;
-                const rgba = new Uint8ClampedArray(size * targetTupleSize);
-                for (let i = 0; i < size; i++) {
-                    const offsetSrc = i * 3;
-                    const offsetDst = i * targetTupleSize;
-                    // From ImageJ:
-                    // gray=(r+g+b)/3
-                    // Weighted RGB: gray=0.299red+0.587green+0.114blue
-                    const l =
-                        0.333 * rawArray[offsetSrc + 0] +
-                        0.334 * rawArray[offsetSrc + 1] +
-                        0.333 * rawArray[offsetSrc + 2];
-
-                    rgba[offsetDst + 0] = rawArray[offsetSrc + 0];
-                    rgba[offsetDst + 1] = rawArray[offsetSrc + 1];
-                    rgba[offsetDst + 2] = rawArray[offsetSrc + 2];
-                    rgba[offsetDst + 3] = l;
-                }
-
-                const newScalarWithLuminance = vtkDataArray.newInstance({
-                    name: 'rgba',
-                    values: rgba,
-                    numberOfComponents: targetTupleSize,
-                });
-
-                const imageLuminance = vtkImageData.newInstance({
-                    extent: ds.getExtent(),
-                    origin: ds.getOrigin(),
-                    spacing: ds.getSpacing()
-                })
-
-                // Replace png RGB by RGBA with luminance
-                imageLuminance.getPointData().setScalars(newScalarWithLuminance);
-                ds = imageLuminance
-            }
-            widget.setImage(ds)
+            const image = volume.source
+            widget.setImage(image)
 
             widget.setScaleInPixels(scaleInPixels) // On change: viewAttributes.forEach((obj) => { obj.interactor.render() })
 
             viewAttributes.forEach(obj => {
-                obj.reslice.setInputData(ds)
+                obj.reslice.setInputData(image)
                 obj.renderer.addActor(obj.resliceActor)
                 const viewType = obj.viewType
 
@@ -321,13 +281,13 @@
                   bind:volume={volume} showToolbar={show2D}/>
         {#if show2D}
             <Window2D bind:this={windowAxial} bind:maximized={maximized} {scaleInPixels}
-                      {pointerEntered} {pointerLeft}
+                      {pointerEntered} {pointerLeft} {interpolationMode}
                       {viewAttributes} viewMode={ViewMode.AXIAL} {widget}/>
             <Window2D bind:this={windowCoronal} bind:maximized={maximized} {scaleInPixels}
-                      {pointerEntered} {pointerLeft}
+                      {pointerEntered} {pointerLeft} {interpolationMode}
                       {viewAttributes} viewMode={ViewMode.CORONAL} {widget}/>
             <Window2D bind:this={windowSagittal} bind:maximized={maximized} {scaleInPixels}
-                      {pointerEntered} {pointerLeft}
+                      {pointerEntered} {pointerLeft} {interpolationMode}
                       {viewAttributes} viewMode={ViewMode.SAGITTAL} {widget}/>
         {/if}
     </div>

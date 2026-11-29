@@ -1,5 +1,7 @@
 import type {RGBColor} from '@kitware/vtk.js/types'
 
+export const viewBackground: RGBColor = [0.1, 0.1, 0.15]
+
 const HIGH_VALUE = 0.75
 const LOW_VALUE = 0.5
 

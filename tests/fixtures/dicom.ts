@@ -34,6 +34,8 @@ export function slice(name: string, options: {
     value?: number
     description?: string
     raw?: boolean
+    rescale?: [number, number]
+    windowLevel?: [number, number]
     frames?: number
 } = {}) {
     const {study = studyUID, series = seriesUID, z = 0, value = -3, description, raw = false, frames = 1} = options
@@ -65,6 +67,10 @@ export function slice(name: string, options: {
         element(0x00280030, 'DS', ['1', '1'].join('\\')),
         element(0x00280100, 'US', word(16)), element(0x00280101, 'US', word(16)),
         element(0x00280102, 'US', word(15)), element(0x00280103, 'US', word(1)),
+        ...(options.windowLevel ? [element(0x00281050, 'DS', String(options.windowLevel[1])),
+            element(0x00281051, 'DS', String(options.windowLevel[0]))] : []),
+        ...(options.rescale ? [element(0x00281052, 'DS', String(options.rescale[1])),
+            element(0x00281053, 'DS', String(options.rescale[0]))] : []),
         element(0x7fe00010, 'OW', pixels),
     ])
     return {name, mimeType: 'application/dicom', buffer}

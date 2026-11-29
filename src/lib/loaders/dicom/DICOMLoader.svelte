@@ -45,6 +45,7 @@
             record({kind: 'running', message: 'Converting image'})
             const {outputNRRD, loadcomplete} = props
             if (outputNRRD) {
+                for (const [tag, value] of series.displayTags) itkImage.metadata.set(tag, value)
                 const buffer = await convertItkToNRRD(itkImage)
                 if (signal.aborted) return
                 loadcomplete?.(buffer)
