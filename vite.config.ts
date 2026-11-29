@@ -10,7 +10,8 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            $lib: resolve(import.meta.dirname, 'src/lib')
+            $lib: resolve(import.meta.dirname, 'src/lib'),
+            events: 'events/', // vtk.js's XML reader imports Node's EventEmitter.
         }
     },
     plugins: [
