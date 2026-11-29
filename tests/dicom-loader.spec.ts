@@ -33,6 +33,39 @@ test('chooses one series even with absent patient name, date and description', a
     await expect(page.locator('#complete')).toHaveText(JSON.stringify({dimensions: [2, 2, 2], scalars: expectedScalars}))
 })
 
+test('loads raw and Part 10 slices with the same basename and skips duplicate SOP instances', async ({page}) => {
+    await page.goto(fixture)
+    const raw = slice('slice.dcm', {raw: true})
+    const other = {...second, name: raw.name}
+    await page.getByLabel('DICOM files').setInputFiles([raw, other, first])
+    await expect(page.getByText('Skipped 1 duplicate instance.')).toBeVisible()
+    await expect(page.locator('#complete')).toHaveText(JSON.stringify({dimensions: [2, 2, 2], scalars: expectedScalars}))
+})
+
+test('rejects a truncated implicit-VR dataset before its SOP instance UID', async ({page}) => {
+    const raw = slice('truncated.dcm', {raw: true})
+    await page.goto(fixture)
+    await page.getByLabel('DICOM files').setInputFiles({...raw, buffer: raw.buffer.subarray(0, 40)})
+    await expect(page.getByText('ERROR: No DICOM files found.')).toBeVisible()
+    await expect(page.locator('#complete')).toBeEmpty()
+})
+
+for (const choice of ['stack', 'multiframe']) {
+    test(`loads the ${choice} choice when representations share a Series Instance UID`, async ({page}) => {
+        const multi = slice('multi.dcm', {frames: 2, z: 2, value: 10})
+        const another = slice('another.dcm', {frames: 3, z: 3, value: 20})
+        await page.goto(fixture)
+        await page.getByLabel('DICOM files').setInputFiles([first, second, multi, {...multi, name: 'copy.dcm'}, another])
+        const choices = page.locator('main [role=button]')
+        await expect(choices).toHaveCount(3)
+        await expect(page.getByText('Skipped 1 duplicate instance.')).toBeVisible()
+        await expect(choices.filter({hasText: '3 frames in one file'})).toBeVisible()
+        await choices.filter({hasText: choice === 'stack' ? '2 images' : '2 frames in one file'}).click()
+        const scalars = choice === 'stack' ? expectedScalars : [10, 11, 12, 13, 14, 15, 16, 17]
+        await expect(page.locator('#complete')).toHaveText(JSON.stringify({dimensions: [2, 2, 2], scalars}))
+    })
+}
+
 test('returns compressed signed-16-bit NRRD and reports a rejected upload', async ({page}) => {
     await page.goto(fixture + '?nrrd&reject')
     await page.getByLabel('DICOM files').setInputFiles([first, second])

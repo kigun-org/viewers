@@ -1,5 +1,6 @@
 import {readDicomTags, readImageDicomFileSeriesWorkerFunction, setPipelinesBaseUrl} from '@itk-wasm/dicom'
 import {createWebWorker, type Image} from 'itk-wasm'
+import {wrapImplicitVR} from './implicitVR'
 
 setPipelinesBaseUrl(import.meta.env.BASE_URL + 'pipelines')
 
@@ -12,10 +13,12 @@ export type Slice = {
     studyDate?: string
     seriesInstanceID: string
     seriesDescription?: string
+    sopInstanceUID?: string
+    frames: number
 }
 
 export type Series = {image: Slice, files: File[]}
-type Study = {image: Slice, series: Map<string, Series>}
+type Study = {image: Slice, series: Map<string | Slice, Series>}
 export type Patient = {image: Slice, studies: Map<string, Study>}
 
 export async function withWorker<T>(run: (worker: Worker) => Promise<T>): Promise<T> {
@@ -30,6 +33,8 @@ export async function withWorker<T>(run: (worker: Worker) => Promise<T>): Promis
 export async function parseDICOMFiles(fileList: FileList | readonly File[], report: (loaded: number, total: number) => void, signal: AbortSignal) {
     const files = Array.from(fileList)
     const slices: Slice[] = []
+    const seenInstances = new Set<string>()
+    let duplicates = 0
     let missingUIDs = 0
     report(0, files.length)
 
@@ -39,13 +44,17 @@ export async function parseDICOMFiles(fileList: FileList | readonly File[], repo
         await withWorker(async worker => {
             for (let i = start; i < Math.min(start + batchSize, files.length); i++) {
                 signal.throwIfAborted()
-                const file = files[i]
+                let file = files[i]
                 let tags: Map<string, string>
                 try {
-                    const result = await readDicomTags(file, {
+                    const buffer = await file.arrayBuffer()
+                    const wrapped = wrapImplicitVR(file, buffer)
+                    const result = await readDicomTags(wrapped ?? {path: file.name, data: new Uint8Array(buffer)}, {
                         webWorker: worker,
-                        tagsToRead: {tags: ['0010|0020', '0010|0010', '0010|0030', '0008|0021', '0008|103e', '0020|000d', '0020|000e']},
+                        tagsToRead: {tags: ['0010|0020', '0010|0010', '0010|0030', '0008|0021', '0008|103e',
+                            '0020|000d', '0020|000e', '0008|0018', '0028|0008']},
                     })
+                    file = wrapped ?? file
                     tags = new Map(result.tags)
                 } catch {
                     // Directories often contain files that are not readable DICOM.
@@ -60,9 +69,20 @@ export async function parseDICOMFiles(fileList: FileList | readonly File[], repo
                     missingUIDs++
                     continue
                 }
+                const patientID = tags.get('0010|0020') ?? ''
+                const sopInstanceUID = tags.get('0008|0018')?.trim()
+                if (sopInstanceUID) {
+                    const key = JSON.stringify([patientID, studyInstanceID, seriesInstanceID, sopInstanceUID])
+                    if (seenInstances.has(key)) {
+                        duplicates++
+                        continue
+                    }
+                    seenInstances.add(key)
+                }
+                const frames = Number(tags.get('0028|0008'))
                 slices.push({
-                    file, studyInstanceID, seriesInstanceID,
-                    patientID: tags.get('0010|0020') ?? '',
+                    file, patientID, studyInstanceID, seriesInstanceID, sopInstanceUID,
+                    frames: Number.isSafeInteger(frames) && frames > 1 ? frames : 1,
                     patientName: tags.get('0010|0010'),
                     patientDateOfBirth: tags.get('0010|0030'),
                     studyDate: tags.get('0008|0021'),
@@ -72,7 +92,7 @@ export async function parseDICOMFiles(fileList: FileList | readonly File[], repo
         })
         signal.throwIfAborted()
     }
-    return {slices, missingUIDs}
+    return {slices, missingUIDs, duplicates}
 }
 
 export function groupSlices(slices: Slice[]): Patient[] {
@@ -88,10 +108,12 @@ export function groupSlices(slices: Slice[]): Patient[] {
             study = {image: slice, series: new Map()}
             patient.studies.set(slice.studyInstanceID, study)
         }
-        let series = study.series.get(slice.seriesInstanceID)
+        // Each multiframe file is already a volume, even if other files share its Series UID.
+        const key = slice.frames > 1 ? slice : slice.seriesInstanceID
+        let series = study.series.get(key)
         if (!series) {
             series = {image: slice, files: []}
-            study.series.set(slice.seriesInstanceID, series)
+            study.series.set(key, series)
         }
         series.files.push(slice.file)
     }
@@ -99,8 +121,10 @@ export function groupSlices(slices: Slice[]): Patient[] {
 }
 
 export async function loadImages(files: File[], signal: AbortSignal): Promise<Image> {
-    const inputs = await Promise.all(files.map(async file => ({
-        path: file.name,
+    const uniqueNames = new Set(files.map(file => file.name)).size === files.length
+    const inputs = await Promise.all(files.map(async (file, index) => ({
+        // Files in different input directories can have the same basename.
+        path: uniqueNames ? file.name : `${index}.dcm`,
         data: new Uint8Array(await file.arrayBuffer()),
     })))
     signal.throwIfAborted()

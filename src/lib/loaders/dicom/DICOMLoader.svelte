@@ -64,7 +64,7 @@
     async function scanFiles() {
         record({kind: 'running', message: 'Loading DICOM files'})
         try {
-            const {slices, missingUIDs} = await parseDICOMFiles(props.fileList, (loaded, total) => {
+            const {slices, missingUIDs, duplicates} = await parseDICOMFiles(props.fileList, (loaded, total) => {
                 progress = total ? loaded / total : undefined
             }, signal)
             if (signal.aborted) return
@@ -72,7 +72,10 @@
                 record({kind: 'error', message: 'No DICOM files found.'}, true)
                 return
             }
-            record({kind: 'info', message: 'Found ' + (slices.length + missingUIDs) + ' DICOM files.'}, true)
+            record({kind: 'info', message: 'Found ' + (slices.length + missingUIDs + duplicates) + ' DICOM files.'}, true)
+            if (duplicates) {
+                record({kind: 'info', message: 'Skipped ' + duplicates + ' duplicate instance' + (duplicates === 1 ? '.' : 's.')})
+            }
             if (missingUIDs) {
                 const count = missingUIDs + (missingUIDs === 1 ? ' file' : ' files')
                 record({kind: slices.length ? 'warning' : 'error',
@@ -144,6 +147,17 @@
     }
 </script>
 
+{#snippet seriesDetails(series: Series)}
+    <div>ID: {series.image.seriesInstanceID}</div>
+    {#if series.image.seriesDescription}<div>Description: {series.image.seriesDescription}</div>{/if}
+    {#if series.image.frames > 1}
+        <div>Instance: {series.image.sopInstanceUID || series.image.file.name}</div>
+        <small>{series.image.frames} frames in one file</small>
+    {:else}
+        <small>{series.files.length} {series.files.length === 1 ? 'image' : 'images'}</small>
+    {/if}
+{/snippet}
+
 <div class="viewers">
     <div class="k-p-2">
         <ul>
@@ -190,9 +204,7 @@
                             <div class="k-flex k-gap-3">
                                 <strong>Series&nbsp;</strong>
                                 <div>
-                                    <div>ID: {s.series.image.seriesInstanceID}</div>
-                                    {#if s.series.image.seriesDescription}<div>Description: {s.series.image.seriesDescription}</div>{/if}
-                                    <small class="k-whitespace-nowrap">{s.series.files.length} images</small>
+                                    {@render seriesDetails(s.series)}
                                 </div>
                             </div>
                         </div>
@@ -238,9 +250,7 @@
                                                                          class:k-italic={series.image.seriesDescription?.toLowerCase().includes('axial')}
                                                                          onclick={() => { processImageSeries(series) }}
                                                                          onkeyup={(e) => { if (e.key === "Enter" || e.key === " ") processImageSeries(series) }}>
-                                                                        <div>ID: {series.image.seriesInstanceID}</div>
-                                                                        {#if series.image.seriesDescription}<div>Description: {series.image.seriesDescription}</div>{/if}
-                                                                        <small>{series.files.length} images</small>
+                                                                        {@render seriesDetails(series)}
                                                                     </div>
                                                                 </li>
                                                             {/each}
