@@ -3,7 +3,7 @@ import {trackDownload, type DownloadProgress} from '../download';
 // The shell demo uses small raster previews. A volume image contains four
 // equal tiles in 3D, axial, coronal, sagittal order.
 export interface PreviewResource {
-    type: 'VOLUME' | 'MODEL' | 'MODEL_AR' | 'IMAGE_TILED';
+    type: 'VOLUME' | 'MODEL' | 'MODEL_GLTF' | 'IMAGE_TILED';
     url: string;
     name: string;
     annotation?: string;

@@ -79,7 +79,7 @@ Build the library, load `viewers.css`, and import the component for the resource
 | `VolumeViewer.js` | A scene with one or more `MODEL` or `VOLUME` entries, including at most one volume |
 | `TileViewer.js` | One `VOLUME_TILED` manifest |
 | `Zoomable.js` | One `IMAGE_TILED` image or DZI descriptor |
-| `Model.js` | One `MODEL_AR` model |
+| `Model.js` | One `MODEL_GLTF` model |
 
 Every viewer accepts a `resources` array. By default it shows **Load data**. Pass
 `autoload: true` to start immediately. Replacing the displayed resources starts a new
@@ -128,6 +128,7 @@ enforcing permissions on the server. Each renderer keeps its native geometry in
 | --- | --- |
 | `resource` on Tile, Zoomable, and Model | `resources: [resource]` |
 | `TILED_VOLUME` resource type | `VOLUME_TILED` |
+| `MODEL_AR` model resource type | `MODEL_GLTF` |
 | `ZOOMABLE` slide resource type | `IMAGE_TILED` |
 | `clickToLoad` on Volume | `autoload: !clickToLoad`; set `autoload: true` wherever an embed should open immediately |
 | `screenshotCallback` | `onscreenshot` returning `void` or `Promise<void>` |

@@ -496,7 +496,7 @@ test('autoload validates empty input, reports failures and accepts replacement i
     await expect(viewer.getByRole('region', {name:'Unable to initialize viewer'})).toContainText('Could not download Mesh (HTTP 404).');
     await expect(viewer.locator('canvas')).toHaveCount(0);
     await viewer.evaluate(el => Object.assign(el, {
-        resources: [{type:'MODEL_AR', name:'Model preview', url:'/src/demo/previews/resolution-target.png', annotation:'Center'}],
+        resources: [{type:'MODEL_GLTF', name:'Model preview', url:'/src/demo/previews/resolution-target.png', annotation:'Center'}],
     }));
     const controls = viewer.getByRole('group', {name:'Viewer controls'});
     await expect(controls.getByRole('button')).toHaveCount(2);

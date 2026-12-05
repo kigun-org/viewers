@@ -7,7 +7,7 @@
     import VolumeViewer from "$lib/VolumeViewer.svelte";
     import TileViewer from "$lib/TileViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
-    import {type ZoomableResource, type ARModelResource, ResourceType} from "$lib/types";
+    import {type ZoomableResource, type GLTFModelResource, ResourceType} from "$lib/types";
     import Model from "$lib/Model.svelte";
     import Zoomable from "$lib/Zoomable.svelte";
     import ViewerShell from '$lib/ui/ViewerShell.svelte';
@@ -165,8 +165,8 @@
 
     const modelBaseURL = '/extra'
 
-    const astronautModel: ARModelResource = {
-        type: ResourceType.MODEL_AR,
+    const astronautModel: GLTFModelResource = {
+        type: ResourceType.MODEL_GLTF,
         url: "/examples/ar_models/Astronaut.glb",
         poster: "/examples/ar_models/poster-astronaut.webp",
         annotations: [{

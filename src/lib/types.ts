@@ -7,7 +7,7 @@ export type { VolumeProps } from './volume/types';
 export enum ResourceType {
     MODEL = 'MODEL',
     VOLUME = 'VOLUME',
-    MODEL_AR = 'MODEL_AR',
+    MODEL_GLTF = 'MODEL_GLTF',
     IMAGE_TILED = 'IMAGE_TILED',
     VOLUME_TILED = 'VOLUME_TILED',
 }
@@ -20,14 +20,14 @@ export type ZoomableResource = {
     params?: { mpp?: number };
     annotations?: readonly Annotation[];
 };
-export type ARModelResource = {
-    type: 'MODEL_AR';
+export type GLTFModelResource = {
+    type: 'MODEL_GLTF';
     url: string;
     name?: string;
     poster?: string;
     annotations?: readonly Annotation[];
 };
-export type Resource = SceneResource | TileResource | ZoomableResource | ARModelResource;
+export type Resource = SceneResource | TileResource | ZoomableResource | GLTFModelResource;
 
 export type ScreenshotHandler = (image: Blob) => void | Promise<void>;
 export type AnnotationAccess = { userId?: number; mode?: 'edit' | 'interact' };

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type {Annotation, AnnotationCallbacks, ARModelResource, ScreenshotHandler} from '$lib/types';
+    import type {Annotation, AnnotationCallbacks, GLTFModelResource, ScreenshotHandler} from '$lib/types';
     import AnnotationPanel from '$lib/annotations/AnnotationPanel.svelte';
     import {createAnnotations} from '$lib/annotations/annotations.svelte';
     import ModelViewer from '$lib/model/ModelViewer.svelte';
@@ -9,15 +9,15 @@
     import ViewerShell from '$lib/ui/ViewerShell.svelte';
     import {getSingleResource} from '$lib/ui/resourceInput';
 
-    interface Props extends AnnotationCallbacks<ARModelResource> {
-        resources: readonly ARModelResource[];
+    interface Props extends AnnotationCallbacks<GLTFModelResource> {
+        resources: readonly GLTFModelResource[];
         autoload?: boolean;
         onscreenshot?: ScreenshotHandler;
         baseURL?: string;
     }
 
     let {resources, autoload = false, baseURL, ...callbacks}: Props = $props();
-    let {resource, error: inputError} = $derived(getSingleResource(resources, 'MODEL_AR'));
+    let {resource, error: inputError} = $derived(getSingleResource(resources, 'MODEL_GLTF'));
     const getSession = createRendererSession(() => resource, () => autoload);
     let session = $derived(getSession());
     let viewer: ModelViewer | undefined = $state();

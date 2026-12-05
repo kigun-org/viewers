@@ -74,11 +74,11 @@ test('Model defers the model and poster requests and reports invalid input and l
     expect(requests).toContain('/missing.glb');
 
     await page.goto('/tests/fixtures/model.html?multiple');
-    await expect(page.getByRole('alert')).toContainText('Provide exactly one MODEL_AR resource with a URL.');
+    await expect(page.getByRole('alert')).toContainText('Provide exactly one MODEL_GLTF resource with a URL.');
     await page.goto('/tests/fixtures/model.html?empty');
     await expect(page.getByRole('alert')).toContainText('No files were provided.');
     await page.goto('/tests/fixtures/model.html?source=%20');
-    await expect(page.getByRole('alert')).toContainText('Provide exactly one MODEL_AR resource with a URL.');
+    await expect(page.getByRole('alert')).toContainText('Provide exactly one MODEL_GLTF resource with a URL.');
     expect(requests).not.toContain('/original.glb');
     expect(requests).not.toContain('/replacement.glb');
 });

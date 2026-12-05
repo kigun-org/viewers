@@ -1,6 +1,6 @@
 <script lang="ts">
     import Model from '/src/lib/Model.svelte';
-    import type {Annotation, ARModelResource} from '/src/lib/types';
+    import type {Annotation, GLTFModelResource} from '/src/lib/types';
 
     let {options}: {options: URLSearchParams} = $props();
     const owner = {id: 1, username: 'owner'};
@@ -12,15 +12,15 @@
     }
 
     // svelte-ignore state_referenced_locally
-    const original: ARModelResource = {
-        type: 'MODEL_AR', name: 'Original model', url: options.get('source') ?? '/original.glb',
+    const original: GLTFModelResource = {
+        type: 'MODEL_GLTF', name: 'Original model', url: options.get('source') ?? '/original.glb',
         poster: '/test-poster.svg', annotations: [pin('Owned pin'), pin('Other pin', {id: 2, username: 'other'})],
     };
-    const replacement: ARModelResource = {
-        type: 'MODEL_AR', name: 'Replacement model', url: '/replacement.glb', annotations: [pin('Replacement pin')],
+    const replacement: GLTFModelResource = {
+        type: 'MODEL_GLTF', name: 'Replacement model', url: '/replacement.glb', annotations: [pin('Replacement pin')],
     };
     // svelte-ignore state_referenced_locally
-    let resources = $state.raw<readonly ARModelResource[]>(options.has('empty') ? []
+    let resources = $state.raw<readonly GLTFModelResource[]>(options.has('empty') ? []
         : options.has('multiple') ? [original, replacement] : [original]);
     let mounted = $state(true);
     let deferLoad = $state(false);
@@ -28,7 +28,7 @@
     let result = $state('');
     let resolveLoad: ((items: Annotation[]) => void) | undefined;
 
-    function load(resource: ARModelResource, signal: AbortSignal) {
+    function load(resource: GLTFModelResource, signal: AbortSignal) {
         if (deferLoad && resource === original) {
             signal.addEventListener('abort', () => { aborts++; });
             return new Promise<Annotation[]>(resolve => { resolveLoad = resolve; });
@@ -36,7 +36,7 @@
         return resource.annotations ?? [];
     }
 
-    function save(action: 'create' | 'update', resource: ARModelResource, annotation: Annotation) {
+    function save(action: 'create' | 'update', resource: GLTFModelResource, annotation: Annotation) {
         result = JSON.stringify({action, model: resource.name, annotation});
         return {
             ...annotation,
