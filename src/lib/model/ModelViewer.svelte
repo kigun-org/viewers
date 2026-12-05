@@ -1,182 +1,169 @@
 <script lang="ts">
-    import type {Annotation} from '$lib/base/types.ts';
-    import {onMount} from "svelte";
+    import {onMount} from 'svelte';
+    import type {ModelViewerElement} from '@google/model-viewer';
+    import type {Annotation} from '$lib/types';
 
     let {
         modelURL,
         posterURL,
+        name,
         baseURL = '',
-
-        annotations = [],
-        showAnnotations = true,
-        showLabels = true,
-        editing = $bindable(false),
-
-        onLoaded,
-        onError,
-        onAnnotationAdded,
+        annotations,
+        visible,
+        showLabels,
+        placingPin,
+        onload,
+        onerror,
+        oncreate,
     }: {
-        modelURL: string,
-        posterURL?: string,
-        baseURL?: string,
+        modelURL: string;
+        posterURL?: string;
+        name?: string;
+        baseURL?: string;
+        annotations: readonly Annotation[];
+        visible: boolean;
+        showLabels: boolean;
+        placingPin: boolean;
+        onload: () => void;
+        onerror: (message: string) => void;
+        oncreate: (annotation?: Annotation) => void;
+    } = $props();
 
-        annotations?: Annotation[],
-        showAnnotations?: boolean,
-        showLabels?: boolean,
-        editing?: boolean,
+    let initialized = $state(false);
+    let viewer = $state<ModelViewerElement>();
 
-        onLoaded?: () => void,
-        onError?: (message: string) => void,
-        onAnnotationAdded?: (a: Annotation) => Promise<void>,
-    } = $props()
-
-    let internalViewer;
-
-    async function addAnnotation(annotation: Annotation) {
-        await onAnnotationAdded?.(annotation)
-    }
-
-    export async function resetCamera() {
-        internalViewer.cameraOrbit = "0deg 75deg 105%"
-        internalViewer.cameraTarget = "auto auto auto"
-        internalViewer.fieldOfView = "auto"
+    export function resetCamera() {
+        if (!viewer) return;
+        viewer.cameraOrbit = '0deg 75deg 105%';
+        viewer.cameraTarget = 'auto auto auto';
+        viewer.fieldOfView = 'auto';
     }
 
     export function screenshot() {
-        return internalViewer.toBlob()
+        if (!viewer?.loaded) throw new Error('The model is not ready to capture.');
+        return viewer.toBlob({mimeType: 'image/png'});
     }
 
-    // Need to update the slots manually, using an #each loop breaks the model-viewer when deleting hotspots
-    $effect(() => {
-        const hotspotNodeList = internalViewer.querySelectorAll('button');
-        if (hotspotNodeList && hotspotNodeList.length > 0) {
-            for (const button of hotspotNodeList) {
-                internalViewer.removeChild(button);
-            }
-        }
-
-        if (showAnnotations && annotations && annotations.length > 0) {
-            for (const a of annotations) {
-                const button = document.createElement('button');
-                button.className = 'k-hotspot'
-                button.slot = `hotspot-${a.id.substring(0, 8)}`
-                button.dataset.visibilityAttribute = 'visible'
-                button.dataset.normal = a.selector.normal
-                button.dataset.position = a.selector.position
-
-                if (showLabels && a.body?.value && !editing) {
-                    const label = document.createElement('div');
-                    label.className = 'k-annotation'
-                    label.innerText = a.body.value
-                    button.appendChild(label)
-                }
-
-                internalViewer.appendChild(button)
-            }
-        }
-    })
-
-    import("@google/model-viewer").then(() => {
-        const modelViewer = customElements.get('model-viewer');
-        modelViewer!.dracoDecoderLocation = `${baseURL}/draco@1.5.6/`
-        modelViewer!.ktx2TranscoderLocation = `${baseURL}/basis-universal@2021-04-15-ba1c3e4/`
-        modelViewer!.meshoptDecoderLocation = `${baseURL}/meshoptimizer@0.25.0/meshopt_decoder.js`
-        modelViewer!.lottieLoaderLocation = `${baseURL}/lottie-loader/js/LottieLoader.js`
-    })
-
     onMount(() => {
-        internalViewer.addEventListener('click', (e) => {
-            const model = internalViewer.positionAndNormalFromPoint(e.clientX, e.clientY)
-            if (editing && model !== null) {
-                const label = prompt("Please enter annotation name")
+        let mounted = true;
+        void import('@google/model-viewer').then(({ModelViewerElement}) => {
+            if (!mounted) return;
+            const base = baseURL.replace(/\/$/, '');
+            ModelViewerElement.dracoDecoderLocation = `${base}/draco@1.5.6/`;
+            ModelViewerElement.ktx2TranscoderLocation = `${base}/basis-universal@2021-04-15-ba1c3e4/`;
+            ModelViewerElement.meshoptDecoderLocation = `${base}/meshoptimizer@0.25.0/meshopt_decoder.js`;
+            ModelViewerElement.lottieLoaderLocation = `${base}/lottie-loader/js/LottieLoader.js`;
+            initialized = true;
+        }).catch((cause: unknown) => {
+            if (!mounted) return;
+            onerror(cause instanceof Error ? `Could not initialize the 3D model viewer: ${cause.message}`
+                : 'Could not initialize the 3D model viewer.');
+        });
+        return () => { mounted = false; };
+    });
 
-                if (label !== null) {
-                    const annotationID = crypto.randomUUID()
-
-                    addAnnotation({
-                        id: annotationID,
-                        motivation: 'identifying',
-                        body: {
-                            value: label
-                        },
-                        selector: {
-                            normal: model.normal.toString(),
-                            position: model.position.toString(),
-                        }
-                    })
-                }
-
-                editing = false;
-            }
-        })
-
-        internalViewer.addEventListener('load', () => {
-            onLoaded?.()
-        })
-
-        // model-viewer emits `error` when the model fetch or a decoder fails.
-        // `detail.type` is 'loadfailure' or 'webglcontextlost'.
-        internalViewer.addEventListener('error', (e: CustomEvent) => {
-            const type = e.detail?.type
-            const message = type === 'webglcontextlost'
+    function connect(element: ModelViewerElement) {
+        const listeners = new AbortController();
+        const {signal} = listeners;
+        element.addEventListener('load', () => onload(), {signal});
+        element.addEventListener('error', event => {
+            const detail: {type?: string; sourceError?: {message?: string}} | undefined =
+                event instanceof CustomEvent ? event.detail : undefined;
+            const message = detail?.type === 'webglcontextlost'
                 ? 'The 3D context was lost. Reload the page to retry.'
-                : `Could not load the 3D model${e.detail?.sourceError?.message ? `: ${e.detail.sourceError.message}` : '.'}`
-            onError?.(message)
-        })
-    })
+                : `Could not load the 3D model${detail?.sourceError?.message ? `: ${detail.sourceError.message}` : '.'}`;
+            onerror(message);
+        }, {signal});
+        element.addEventListener('click', event => {
+            if (!placingPin || event.composedPath().some(node => node instanceof HTMLButtonElement)) return;
+            const model = element.positionAndNormalFromPoint(event.clientX, event.clientY);
+            if (!model) return;
+            const label = prompt('Please enter annotation name', '');
+            oncreate(label === null ? undefined : {
+                id: crypto.randomUUID(),
+                motivation: 'identifying',
+                body: {value: label.trim()},
+                selector: {
+                    normal: model.normal.toString(),
+                    position: model.position.toString(),
+                },
+            });
+        }, {signal});
+        return () => listeners.abort();
+    }
+
+    $effect(() => {
+        if (!viewer) return;
+        // model-viewer registers hotspots when its direct children are added or removed.
+        viewer.querySelectorAll(':scope > .hotspot').forEach(pin => pin.remove());
+        if (!visible) return;
+        for (const annotation of annotations) {
+            const selector = annotation.selector;
+            if (!selector || typeof selector !== 'object' || !('normal' in selector) || !('position' in selector) ||
+                typeof selector.normal !== 'string' || typeof selector.position !== 'string') continue;
+
+            const pin = document.createElement('div');
+            pin.className = 'hotspot';
+            pin.slot = `hotspot-${annotation.id}`;
+            pin.dataset.visibilityAttribute = 'visible';
+            pin.dataset.normal = selector.normal;
+            pin.dataset.position = selector.position;
+
+            if (showLabels && !placingPin && annotation.body?.value) {
+                const label = document.createElement('span');
+                label.className = 'hotspot-label';
+                label.textContent = annotation.body.value;
+                pin.append(label);
+            }
+
+            viewer.append(pin);
+        }
+    });
 </script>
 
-<!-- loading="eager": Container already defers mounting until the viewer is in
-     view, so model-viewer's own IntersectionObserver (reveal="auto") would only
-     add a second gate that can defer the fetch when the user scrolls past. -->
-<model-viewer ar ar-modes="webxr scene-viewer quick-look"
-              bind:this={internalViewer}
-              camera-controls disable-tap
-              loading="eager"
-              shadow-intensity="1"
-              src={modelURL}
-              poster={posterURL}
-              tone-mapping="neutral">
-    <div slot="progress-bar"></div>
-</model-viewer>
+{#if initialized}
+    <model-viewer ar ar-modes="webxr scene-viewer quick-look"
+                  bind:this={viewer} {@attach connect}
+                  camera-controls disable-tap
+                  loading="eager"
+                  shadow-intensity="1"
+                  src={modelURL}
+                  poster={posterURL}
+                  alt={name || '3D model'}
+                  tone-mapping="neutral">
+        <div slot="progress-bar"></div>
+    </model-viewer>
+{/if}
 
 <style>
     model-viewer {
         height: 100%;
         width: 100%;
-
-        :global(.k-hotspot) {
-            display: block;
-            width: 16px;
-            height: 16px;
-            border-radius: 8px;
-            border: none;
-            background-color: oklch(var(--a));
-            box-sizing: border-box;
-            pointer-events: none;
-
-            :global(.k-annotation) {
-                background-color: oklch(var(--b1) / 0.9);
-                color: oklch(var(--bc));
-                position: absolute;
-                transform: translate(10px, 10px);
-                border-radius: 10px;
-                padding: 10px;
-                transition: 0.2s;
-            }
-
-            &:not([data-visible]) {
-                opacity: 0.4;
-
-                :global(.k-annotation) {
-                    opacity: 0;
-                }
-            }
-        }
     }
 
-    /* This keeps child nodes hidden while the element loads */
-    :not(:defined) > * {
-        display: none;
+    model-viewer :global(.hotspot) {
+        border-radius: 50%;
+        width: 16px;
+        height: 16px;
+        background-color: var(--color-accent);
+        pointer-events: none;
+    }
+
+    model-viewer :global(.hotspot-label) {
+        background-color: color-mix(in srgb, var(--color-base-100) 90%, transparent);
+        color: var(--color-base-content);
+        position: absolute;
+        transform: translate(10px, 10px);
+        border-radius: 10px;
+        padding: 10px;
+        transition: opacity 0.2s;
+    }
+
+    model-viewer :global(.hotspot:not([data-visible])) {
+        opacity: 0.4;
+    }
+
+    model-viewer :global(.hotspot:not([data-visible]) .hotspot-label) {
+        opacity: 0;
     }
 </style>

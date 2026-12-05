@@ -1,0 +1,105 @@
+<script lang="ts">
+    import type {Snippet} from 'svelte';
+    import type {Annotation} from '$lib/types';
+    import type {AnnotationState} from './annotations.svelte';
+
+    let {
+        annotations,
+        visible,
+        ontoggle,
+        visibilityLabel = 'Show annotations',
+        selected,
+        children,
+    }: {
+        annotations: AnnotationState,
+        visible: boolean,
+        ontoggle: () => void,
+        visibilityLabel?: string,
+        selected?: Annotation['id'],
+        children?: Snippet,
+    } = $props();
+
+    function edit(annotation: Annotation) {
+        const label = prompt('Please enter annotation name', annotation.body?.value ?? '');
+        if (label !== null) {
+            void annotations.update({...annotation, body: {...annotation.body, value: label.trim()}});
+        }
+    }
+
+    function remove(annotation: Annotation) {
+        if (confirm('Are you sure you want to delete the annotation?')) {
+            void annotations.delete(annotation);
+        }
+    }
+</script>
+
+<div class="annotation-panel">
+    <label class="fieldset-label">
+        <input type="checkbox" class="checkbox checkbox-sm" checked={visible} onchange={ontoggle}/>
+        {visibilityLabel}
+    </label>
+    {#if annotations.error}
+        <p role="alert">{annotations.error}</p>
+    {/if}
+    {#if annotations.busy}
+        <p role="status">Working on annotations…</p>
+    {/if}
+    {#if visible}
+        <ul>
+            {#each annotations.items as annotation (annotation.id)}
+                {@const label = annotation.body?.value || 'Untitled'}
+                <li class:selected={selected === annotation.id}>
+                    <span>{label}</span>
+                    {#if annotations.canUpdate(annotation)}
+                        <button type="button" class="btn btn-sm" disabled={annotations.busy} aria-label={`Edit ${label}`}
+                                onclick={() => edit(annotation)}>Edit</button>
+                    {/if}
+                    {#if annotations.canDelete(annotation)}
+                        <button type="button" class="btn btn-sm" disabled={annotations.busy} aria-label={`Delete ${label}`}
+                                onclick={() => remove(annotation)}>Delete</button>
+                    {/if}
+                </li>
+            {:else}
+                {#if !annotations.busy}<li>No annotations</li>{/if}
+            {/each}
+        </ul>
+        {@render children?.()}
+    {/if}
+</div>
+
+<style>
+    .annotation-panel {
+        display: grid;
+        gap: 0.5rem;
+        min-width: 11rem;
+    }
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    ul {
+        display: grid;
+        gap: 0.25rem;
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    li span {
+        flex: 1;
+        overflow-wrap: anywhere;
+    }
+
+    li.selected span {
+        font-weight: 600;
+    }
+</style>

@@ -1,6 +1,7 @@
 import type vtkPolyData from '@kitware/vtk.js/Common/DataModel/PolyData'
 import type vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData'
 import type {RGBColor} from '@kitware/vtk.js/types'
+import type {ScreenshotHandler} from '../types'
 
 export type ModelParams = {
     color: RGBColor
@@ -27,11 +28,11 @@ export type VolumeResource = { type: 'VOLUME', url: string, params?: Partial<Vol
 export type SceneResource = ModelResource | VolumeResource
 
 export type VolumeProps = {
-    resources: SceneResource[]
-    clickToLoad?: boolean
+    resources: readonly SceneResource[]
+    autoload?: boolean
     startMaximized?: boolean
     mediaURL?: string
-    screenshotCallback?: (image: Blob) => void
+    onscreenshot?: ScreenshotHandler
 }
 
 export type LoadedModel = { source: vtkPolyData, params: ModelParams }

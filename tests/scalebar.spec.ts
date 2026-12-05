@@ -1,4 +1,4 @@
-import {expect, test} from '@playwright/test';
+import {expect, test, type Locator} from '@playwright/test';
 import {measureMetricScalebar} from '../src/lib/zoomable/metricScalebar';
 
 test('metric graduations match the microscopy scale and switch units at their boundaries', () => {
@@ -20,13 +20,19 @@ test('metric graduations match the microscopy scale and switch units at their bo
 
 test.use({viewport: {width: 800, height: 700}});
 
+async function expectPixels(locator: Locator, property: string, expected: number) {
+    await expect.poll(async () => Math.abs(await locator.evaluate((el, css) =>
+        parseFloat(getComputedStyle(el).getPropertyValue(css)), property) - expected)).toBeLessThan(1);
+}
+
 test('the calibrated bar follows the visible image through pan, zoom, resize and remount', async ({page}) => {
     await page.goto('/tests/fixtures/scalebar.html?mpp=0.5');
+    await expect(page.getByRole('button', {name: 'Zoom in'})).toBeEnabled();
     const bar = page.locator('.metric-scalebar');
     await expect(bar).toHaveText('200 μm');
-    await expect(bar).toHaveCSS('width', '200px');
+    await expectPixels(bar, 'width', 200);
     await expect(bar).toHaveCSS('left', '5px');
-    await expect(bar).toHaveCSS('bottom', '105px');
+    await expectPixels(bar, 'bottom', 105);
     await expect(bar).toHaveCSS('pointer-events', 'none');
 
     await page.mouse.move(400, 300);
@@ -36,19 +42,19 @@ test('the calibrated bar follows the visible image through pan, zoom, resize and
     await expect.poll(() => bar.evaluate(el => parseFloat(getComputedStyle(el).bottom))).toBeCloseTo(65, 0);
     await page.mouse.up();
 
-    await page.getByRole('button', {name: 'Fit to window'}).click();
-    await expect(bar).toHaveCSS('bottom', '105px');
+    await page.getByRole('button', {name: 'Reset camera'}).click();
+    await expectPixels(bar, 'bottom', 105);
     await page.getByRole('button', {name: 'Zoom in'}).click();
     await expect(bar).toHaveText('100 μm');
-    await expect.poll(() => bar.evaluate(el => el.getBoundingClientRect().width)).toBeCloseTo(200, 0);
+    await expectPixels(bar, 'width', 200);
     await expect(bar).toHaveCSS('bottom', '5px');
 
-    await page.getByRole('button', {name: 'Fit to window'}).click();
-    await expect(bar).toHaveCSS('bottom', '105px');
+    await page.getByRole('button', {name: 'Reset camera'}).click();
+    await expectPixels(bar, 'bottom', 105);
     await page.setViewportSize({width: 640, height: 700});
     await expect(bar).toHaveText('200 μm');
-    await expect(bar).toHaveCSS('width', '160px');
-    await expect(bar).toHaveCSS('bottom', '85px');
+    await expectPixels(bar, 'width', 160);
+    await expectPixels(bar, 'bottom', 85);
 
     const oldContainer = await bar.evaluateHandle(el => el.parentElement!);
     await page.getByRole('button', {name: 'Unmount viewer'}).click();

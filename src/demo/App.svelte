@@ -5,22 +5,31 @@
     import type {SceneResource, ModelResource, VolumeResource} from "$lib/volume/types";
     import {boneProfile} from "$lib/volume/renderProfile";
     import VolumeViewer from "$lib/VolumeViewer.svelte";
+    import TileViewer from "$lib/TileViewer.svelte";
     import MapViewer from "$lib/MapViewer.svelte";
-    import {type Resource, ResourceType} from "$lib/types";
+    import {type ZoomableResource, type ARModelResource, ResourceType} from "$lib/types";
     import Model from "$lib/Model.svelte";
     import Zoomable from "$lib/Zoomable.svelte";
+    import ViewerShell from '$lib/ui/ViewerShell.svelte';
+    import BaseViewers, { baseExamples } from './BaseViewers.svelte';
 
     const TabState = {
         Base: 'Base',
         Volume: 'Volume',
         Model: 'Model',
-        Zoomable: 'Zoomable',
+        Tile: 'Volume (tiled)',
+        Zoomable: 'Image (tiled)',
         Map: 'Map',
         DICOM: 'DICOM',
         PDF: 'PDF',
     } as const
 
     type TabState = (typeof TabState)[keyof typeof TabState]
+
+    const categories = [
+        {name: 'Viewers', tabs: [TabState.Base, TabState.Volume, TabState.Model, TabState.Tile, TabState.Zoomable, TabState.Map]},
+        {name: 'Loaders', tabs: [TabState.DICOM, TabState.PDF]},
+    ]
 
     let status: TabState = $state(TabState.Base)
 
@@ -132,9 +141,7 @@
         }
     ]
 
-    let selectedResources: SceneResource[] | undefined = $state()
-
-    let resources: Record<string, SceneResource[]> = {
+    const resources: Record<string, SceneResource[]> = {
         model_stl: [model1],
         model_ply: [model2],
         model: [model1, model2],
@@ -158,177 +165,68 @@
 
     const modelBaseURL = '/extra'
 
-    let astronautModel = {
+    const astronautModel: ARModelResource = {
         type: ResourceType.MODEL_AR,
         url: "/examples/ar_models/Astronaut.glb",
         poster: "/examples/ar_models/poster-astronaut.webp",
-    }
-
-    const astronautAnnotations = [
-        {
+        annotations: [{
             id: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
             motivation: 'identifying',
-            body: {
-                value: 'Red button (Left)',
-            },
-            target: {
-                annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-            },
+            body: {value: 'Red button (Left)'},
             selector: {
-                name: "hotspot-3bdd52",
-                normal: "0.3864358214576063m -0.09021018211493947m 0.9178940455941387m",
-                position: "0.08937780721139463m 1.0173215524846315m 0.2914257067588304m"
+                normal: '0.3864358214576063m -0.09021018211493947m 0.9178940455941387m',
+                position: '0.08937780721139463m 1.0173215524846315m 0.2914257067588304m',
             },
-            creator: {
-                id: 'mihai',
-                name: 'Mihai'
-            },
-            created: new Date('2023-08-23T10:30:00Z')
-        }
-    ]
-
-    let armstrongModel = {
-        type: ResourceType.MODEL_AR,
-        url: "/examples/ar_models/NeilArmstrong.glb",
-        poster: "/examples/ar_models/NeilArmstrong.webp",
+            creator: {id: 1, username: 'Mihai'},
+            created: '2023-08-23T10:30:00Z',
+        }],
     }
 
-    let gameModel = {
-        type: ResourceType.MODEL_AR,
-        url: "/examples/ar_models/ABeautifulGame.glb"
-    }
-
-    let wrongModelTypeResource = {
-        type: ResourceType.MODEL_AR,
-        url: '/examples/models/lower.stl'
-    }
-
-
-    let histologyResource: Resource = {
-        type: ResourceType.ZOOMABLE,
-        url: '/examples/dzi/histology.dzi',
-        params: {
-            mpp: 0.22044397416396622,
-            annotations: [
-                {
-                    id: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-                    bodies: [
-                        {
-                            id: '5883e985-5b62-412b-b114-471b8b77c48d',
-                            annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-                            purpose: 'commenting',
-                            value: 'This is an interesting area!',
-                            creator: {
-                                id: 'aboutgeo',
-                                name: 'Rainer'
-                            },
-                            created: new Date('2023-08-23T10:30:00Z')
-                        }
-                    ],
-                    target: {
-                        annotation: '97d01785-bdc3-46ec-94d6-c03700c72d7c',
-                        selector: {
-                            type: 'RECTANGLE',
-                            geometry: {
-                                x: 1,
-                                y: 1,
-                                w: 500,
-                                h: 500
-                            }
-                        },
-                        creator: {
-                            id: 'aboutgeo',
-                            name: 'Rainer'
-                        },
-                        created: new Date('2023-08-23T10:30:00Z')
-                    }
-                }
-            ]
-        }
-    }
-
-    let artResource: Resource = {
-        type: ResourceType.ZOOMABLE,
+    const artResource: ZoomableResource = {
+        type: ResourceType.IMAGE_TILED,
         url: '/examples/dzi/woman_with_a_parasol_-_madame_monet_and_her_son_1983.1.29.dzi',
-        params: {
-            annotations: [
-                {
-                    "id": "361bc029-f309-4718-bfdb-985e688dcfb9",
-                    "bodies": [
-                        {"value": "Woman"}
-                    ],
-                    "target": {
-                        "annotation": "361bc029-f309-4718-bfdb-985e688dcfb9",
-                        "selector": {
-                            "type": "RECTANGLE",
-                            "geometry": {
-                                "bounds": {
-                                    "minX": 1813.271887159533,
-                                    "minY": 654.3771887159534,
-                                    "maxX": 2070.2679961089493,
-                                    "maxY": 933.287694552529
-                                },
-                                "rot": 0,
-                                "x": 1813.271887159533,
-                                "y": 654.3771887159534,
-                                "w": 256.99610894941634,
-                                "h": 278.9105058365757
-                            }
-                        },
-                        "creator": {
-                            "isGuest": true,
-                            "id": "3YM_Jpfd2YYhBst6GMTO"
-                        },
-                        "created": "2026-05-11T03:05:20.813Z"
-                    }
-                },
-                {
-                    "id": "81dcca6c-26e3-4746-ac7e-e58b919e232b",
-                    "bodies": [
-                        {"value": "Child"}
-                    ],
-                    "target": {
-                        "annotation": "81dcca6c-26e3-4746-ac7e-e58b919e232b",
-                        "selector": {
-                            "type": "RECTANGLE",
-                            "geometry": {
-                                "bounds": {
-                                    "minX": 809.1940661478599,
-                                    "minY": 2256.120379377432,
-                                    "maxX": 992.478112840467,
-                                    "maxY": 2407.528939688716
-                                },
-                                "rot": 0,
-                                "x": 809.1940661478599,
-                                "y": 2256.120379377432,
-                                "w": 183.28404669260715,
-                                "h": 151.40856031128396
-                            }
-                        },
-                        "creator": {
-                            "isGuest": true,
-                            "id": "3YM_Jpfd2YYhBst6GMTO"
-                        },
-                        "created": "2026-05-11T03:05:25.485Z"
-                    }
-                }
-            ]
-        }
+        annotations: [
+            {
+                id: '361bc029-f309-4718-bfdb-985e688dcfb9', motivation: 'identifying', body: {value: 'Woman'},
+                selector: {type: 'RECTANGLE', geometry: {
+                    x: 1813.271887159533, y: 654.3771887159534, w: 256.99610894941634, h: 278.9105058365757, rot: 0,
+                    bounds: {"minX": 1813.271887159533, "minY": 654.3771887159534, "maxX": 2070.2679961089493, "maxY": 933.287694552529},
+                }},
+            },
+            {
+                id: '81dcca6c-26e3-4746-ac7e-e58b919e232b', motivation: 'identifying', body: {value: 'Child'},
+                selector: {type: 'RECTANGLE', geometry: {
+                    x: 809.1940661478599, y: 2256.120379377432, w: 183.28404669260715, h: 151.40856031128396, rot: 0,
+                    bounds: {"minX": 809.1940661478599, "minY": 2256.120379377432, "maxX": 992.478112840467, "maxY": 2407.528939688716},
+                }},
+            },
+        ],
     }
 
-
-    let selectedSlide: Resource | Promise<Resource> | undefined = $state.raw()
-
-    const zoomableSamples = {
+    const zoomableSamples: Record<string, () => ZoomableResource | Promise<ZoomableResource>> = {
         'Woman with a Parasol': () => artResource,
         'M29 Lung': () => loadSlideResource('M29_Lung'),
         'M25 Palatine tonsil': () => loadSlideResource('M25_Palatine_tonsil'),
     }
 
-    async function loadSlideResource(stem: string): Promise<Resource> {
+    const samplesByTab: Partial<Record<TabState, string[]>> = {
+        [TabState.Base]: Object.values(baseExamples),
+        [TabState.Volume]: Object.keys(resources),
+        [TabState.Zoomable]: Object.keys(zoomableSamples),
+    }
+    let samples = $derived(samplesByTab[status])
+    let selectedSample = $state<string>(baseExamples.fourPane)
+
+    function openTab(tab: TabState) {
+        status = tab
+        selectedSample = samplesByTab[tab]?.[0] ?? ''
+    }
+
+    async function loadSlideResource(stem: string): Promise<ZoomableResource> {
         const response = await fetch(`/examples/dzi/${stem}.json`)
         if (!response.ok) throw new Error(`Could not load ${stem}.json (HTTP ${response.status})`)
-        return response.json()
+        const slide: Omit<ZoomableResource, 'type'> = await response.json()
+        return {...slide, type: ResourceType.IMAGE_TILED}
     }
 
     let dicomFiles = $state<FileList | null>(null)
@@ -337,30 +235,15 @@
 
     let imageSources: string[] = $state([])
 
-    function demoScreenshot(imageBlob: Blob) {
-        return new Promise<boolean>((resolve, reject) => {
-            setTimeout(() => {
-                imageSources = [...imageSources, URL.createObjectURL(imageBlob)]
-                resolve(true)
-            }, 500)
-        })
+    function demoScreenshot(image: Blob) {
+        imageSources = [...imageSources, URL.createObjectURL(image)]
     }
-
-    function demoAnnotation(annotations: {}[]) {
-        return new Promise<{}[]>(resolve => {
-            console.log('saving', annotations)
-            setTimeout(() => {
-                resolve(annotations)
-            }, 1000)
-        })
-    }
-
 
     function onLoadComplete(image: vtkImageData) {
         console.log(image)
     }
 
-    function onUploadPDF(files: File[], progressCallback) {
+    async function onUploadPDF(files: File[]) {
         console.log(files)
     }
 </script>
@@ -369,86 +252,55 @@
     <title>Viewers Demo</title>
 </svelte:head>
 
-<!--<Slice {selectedResources} />-->
-
 <section class="container">
     <h1 class="title mb-4">Viewers Demo</h1>
 
-    <nav class="nav nav-tabs nav-fill">
-        <button class="nav-link" aria-current="page" class:active={status === TabState.Base}
-                onclick={() => status = TabState.Base}>
-            Base
-        </button>
-        <button class="nav-link" class:active={status === TabState.Volume}
-                onclick={() => { status = TabState.Volume; selectedResources = undefined }}>
-            Volume
-        </button>
-        <button class="nav-link" class:active={status === TabState.Model}
-                onclick={() => status = TabState.Model}>
-            Model
-        </button>
-        <button class="nav-link" class:active={status === TabState.Zoomable}
-                onclick={() => { status = TabState.Zoomable; selectedSlide = undefined }}>
-            Zoomable
-        </button>
-        <button class="nav-link" class:active={status === TabState.Map}
-                onclick={() => status = TabState.Map}>
-            Map
-        </button>
-        <button class="nav-link" class:active={status === TabState.DICOM}
-                onclick={() => status = TabState.DICOM}>
-            DICOM
-        </button>
-        <button class="nav-link" class:active={status === TabState.PDF}
-                onclick={() => status = TabState.PDF}>
-            PDF
-        </button>
+    <nav class="categories" aria-label="Demo categories">
+        {#each categories as category (category.name)}
+            <div class="category-group" role="group" aria-label={category.name}>
+                <span aria-hidden="true">{category.name}</span>
+                {#each category.tabs as tab (tab)}
+                    <button class:active={status === tab} aria-current={status === tab ? 'true' : undefined}
+                            onclick={() => openTab(tab)}>{tab}</button>
+                {/each}
+            </div>
+        {/each}
     </nav>
 
+    {#if samples}
+        <nav class="categories" aria-label={status + ' examples'}>
+            {#each samples as sample (sample)}
+                <button class:active={selectedSample === sample} aria-current={selectedSample === sample ? 'true' : undefined}
+                        onclick={() => selectedSample = sample}>{sample}</button>
+            {/each}
+        </nav>
+    {/if}
+
     <div class="root">
-        <div class="m-4">
-            {#if status === TabState.Volume}
-                {#if selectedResources}
-                    <VolumeViewer resources={selectedResources}
-                                  clickToLoad={false}
-                                  screenshotCallback={demoScreenshot}/>
-                {:else}
-                    <div class="d-flex flex-wrap gap-2">
-                        {#each Object.keys(resources) as r}
-                            <button class="btn btn-outline-primary" class:btn-outline-danger={r.startsWith('err_')}
-                                    onclick={() => selectedResources = resources[r]}>{r}</button>
-                        {/each}
-                    </div>
-                {/if}
+        <div class="demo-viewer m-4">
+            {#if status === TabState.Base}
+                <BaseViewers selected={selectedSample}/>
+            {:else if status === TabState.Volume}
+                {#key selectedSample}
+                    <VolumeViewer resources={resources[selectedSample]}
+                                  autoload
+                                  onscreenshot={demoScreenshot}/>
+                {/key}
+            {:else if status === TabState.Tile}
+                <TileViewer autoload resources={[{type: ResourceType.VOLUME_TILED, url: '/examples/tile/5um_t_0_p_0_g_1/dataset.json'}]}
+                            onscreenshot={demoScreenshot}/>
             {:else if status === TabState.Model}
-                <Model resource={astronautModel}
-                       baseURL={modelBaseURL}
-                       screenshotCallback={demoScreenshot}
-                       initialAnnotations={astronautAnnotations}/>
-<!--                <Model resource={gameModel}-->
-<!--                       baseURL={modelBaseURL}-->
-<!--                       screenshotCallback={demoScreenshot}-->
-<!--                       annotationCallback={demoAnnotation} />-->
-<!--                <Model resource={armstrongModel}-->
-<!--                       baseURL={modelBaseURL}-->
-<!--                       screenshotCallback={demoScreenshot}-->
-<!--                       annotationCallback={demoAnnotation}/>-->
+                <Model resources={[astronautModel]} autoload baseURL={modelBaseURL} onscreenshot={demoScreenshot}/>
             {:else if status === TabState.Zoomable}
-                {#if selectedSlide}
-                    {#await selectedSlide}
-                        <p>Loading slide…</p>
+                {#key selectedSample}
+                    {#await zoomableSamples[selectedSample]()}
+                        <ViewerShell label="Zoomable image viewer" status="loading"/>
                     {:then resource}
-                        <Zoomable {resource} screenshotCallback={demoScreenshot}/>
+                        <Zoomable resources={[resource]} autoload onscreenshot={demoScreenshot}/>
                     {:catch error}
-                        <p role="alert">{error.message}</p>
+                        <ViewerShell label="Zoomable image viewer" status="failed" error={error instanceof Error ? error.message : String(error)}/>
                     {/await}
-                {:else}
-                    <div class="d-flex flex-wrap gap-2">
-                        {#each Object.entries(zoomableSamples) as [name, load]}
-                            <button class="btn btn-outline-primary" onclick={() => selectedSlide = load()}>{name}</button>
-                        {/each}
-                    </div>
-                {/if}
+                {/key}
             {:else if status === TabState.Map}
                 <MapViewer/>
             {:else if status === TabState.DICOM}
@@ -459,7 +311,7 @@
                 {/if}
             {:else if status === TabState.PDF}
                 {#if !pdfFile}
-                    <input type="file" onchange={e => pdfFile = e.target.files[0]}>
+                    <input type="file" onchange={e => pdfFile = e.currentTarget.files?.[0]}>
                 {:else}
                     <PDFLoader file={pdfFile} upload={onUploadPDF}/>
                 {/if}
@@ -505,8 +357,36 @@
 <!--</div>-->
 
 <style>
-    :root {
-        --bs-body-font-family: "Source Sans Pro", sans-serif;
+    :global(body) {
+        font-family: "Noto Sans", sans-serif;
+    }
+
+    :global(:where(button, input, select, textarea)) {
+        font-family: inherit;
+    }
+
+    .categories, .category-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    .category-group {
+        align-items: baseline;
+        margin-inline-end: 0.75rem;
+    }
+
+    .category-group > span {
+        font-weight: 600;
+        margin-inline-end: 0.25rem;
+    }
+
+    .categories + .categories {
+        margin-block: 0.75rem;
+    }
+
+    .categories .active {
+        font-weight: 600;
     }
 
     .root {
@@ -514,9 +394,25 @@
         justify-content: center;
     }
 
-    .root > div {
-        flex-grow: 1;
-        max-width: 90%;
+    .demo-viewer {
+        --viewer-min-height: 0px;
+        --viewer-ratio: 4 / 3;
+        width: min(90%, calc(75dvh * var(--viewer-ratio)));
+    }
+
+    .demo-viewer:has(:global([data-stacked])) {
+        --viewer-ratio: 4 / 6;
+    }
+
+    .demo-viewer:not(:has(> :global(input[type="file"]))) {
+        aspect-ratio: var(--viewer-ratio);
+        contain: size;
+        overflow: auto;
+    }
+
+    .demo-viewer > :global(:not(input)) {
+        width: 100%;
+        height: 100%;
     }
 
     .images {

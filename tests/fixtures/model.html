@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Model viewer test</title>
+    <style>body { margin: 0; } .embed { height: 480px; }</style>
+</head>
+<body>
+    <main></main>
+    <script type="module">
+        import {mount} from 'svelte';
+        import ModelHarness from './ModelHarness.svelte';
+
+        const options = new URLSearchParams(location.search);
+        mount(ModelHarness, {
+            target: document.querySelector('main'),
+            props: {options},
+        });
+    </script>
+</body>
+</html>

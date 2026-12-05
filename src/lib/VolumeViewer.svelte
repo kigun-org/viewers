@@ -1,86 +1,82 @@
 <script lang="ts">
-    import "./tailwind.css";
+    import {untrack} from 'svelte'
+    import type {ViewerStatus} from './ui/ViewerFrame.svelte'
+    import ViewerShell from './ui/ViewerShell.svelte'
+    import VolumeViewerComponent from './volume/VolumeViewerComponent.svelte'
+    import {deleteScene, loadScene, validateResources} from './volume/loadScene'
+    import type {DownloadProgress} from './download'
+    import type {LoadedScene, VolumeProps} from './volume/types'
 
-    import VolumeViewerComponent from "./volume/VolumeViewerComponent.svelte";
-    import LoaderURL from "./volume/LoaderURL.svelte";
-    import ErrorMessage from "./volume/ErrorMessage.svelte";
-    import type {LoadedScene, VolumeProps} from "./volume/types";
+    let {resources, autoload = false, startMaximized = false, onscreenshot, mediaURL = ''}: VolumeProps = $props()
 
-    let {
-        resources = [],
-        clickToLoad = resources.some((r) => r.type === 'VOLUME'),
-        startMaximized = resources.every((r) => r.type !== 'VOLUME'),
-        screenshotCallback,
-        mediaURL = ''
-    }: VolumeProps = $props();
-
-    const ViewerState = {
-        Initialized: "Initialized",
-        Loading: "Loading",
-        Ready: "Ready",
-        Error: "Error"
-    } as const;
-
-    type ViewerState = (typeof ViewerState)[keyof typeof ViewerState]
-    let status = $state<ViewerState>(ViewerState.Initialized)
+    let source = $derived({
+        resources: $state.snapshot(resources),
+        mediaURL,
+        request: {} as {controller?: AbortController, scene?: LoadedScene},
+    })
+    type Source = typeof source
+    let validationError = $derived(validateResources(source.resources))
+    let active = $state.raw<Source>()
     let scene = $state.raw<LoadedScene>()
-    let errorMessage = $state('')
+    let progress = $state<DownloadProgress[]>([])
+    let downloads = $derived(validationError ? [] : source.resources.map(({url}, i) => ({url: source.mediaURL + url, progress: progress[i]})))
+    let loadStatus = $state<ViewerStatus>('waiting')
+    let loadError = $state('')
+    let status = $derived<ViewerStatus>(validationError ? 'failed' : active === source ? loadStatus : 'waiting')
 
-    function resourcesLoaded(result: LoadedScene) {
-        scene = result
-        status = ViewerState.Ready
+    async function start(input: Source) {
+        if (active === input || validationError) return
+        active = input
+        const request = new AbortController()
+        input.request.controller = request
+        scene = undefined
+        loadStatus = 'loading'
+        loadError = ''
+        progress = []
+        try {
+            const result = await loadScene(input.resources, input.mediaURL, request.signal, (index, value) => {
+                if (!request.signal.aborted && input === source) progress[index] = value
+            })
+            if (request.signal.aborted || input !== source) {
+                deleteScene(result)
+                return
+            }
+            input.request.scene = result
+            scene = result
+            loadStatus = 'ready'
+        } catch (cause) {
+            if (request.signal.aborted || input !== source) return
+            request.abort()
+            fail(cause)
+        }
     }
 
-    function handleError(message: string) {
-        console.error(message)
-        errorMessage = message
-        status = ViewerState.Error
+    function fail(cause: unknown) {
+        loadError = cause instanceof Error ? cause.message : String(cause)
+        loadStatus = 'failed'
     }
 
-    function loadResources() {
-        status = ViewerState.Loading
-    }
-
-    // svelte-ignore state_referenced_locally
-    if (!clickToLoad) {
-        loadResources()
-    }
+    $effect(() => {
+        const input = source
+        return () => {
+            input.request.controller?.abort()
+            if (input.request.scene) deleteScene(input.request.scene)
+            if (active === input) {
+                active = undefined
+                scene = undefined
+            }
+        }
+    })
+    $effect(() => {
+        const input = source
+        if (autoload) untrack(() => void start(input))
+    })
 </script>
 
-<div class="viewers" style="width: 100%; aspect-ratio: 4 / 3">
-    {#if status === ViewerState.Initialized}
-        <div class="k-hidden md:k-flex k-h-full k-flex-col k-items-center k-justify-center k-gap-2 k-bg-blue-100">
-            <button class="k-flex k-btn k-btn-lg k-btn-outline" onclick={loadResources}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                     class="icon icon-tabler icons-tabler-outline icon-tabler-download">
-                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/>
-                    <path d="M7 11l5 5l5 -5"/>
-                    <path d="M12 4l0 12"/>
-                </svg>
-                <span>Click to load data</span>
-            </button>
-        </div>
-        <div class="k-flex md:k-hidden k-h-full k-flex-col k-items-center k-justify-center k-bg-blue-100">
-            <p class="k-text-xl k-text-center k-p-8">
-                Display too small for 3D viewer.<br>
-                Please view this page on a larger screen.
-            </p>
-        </div>
-    {:else if status === ViewerState.Loading}
-        <div class="k-flex k-h-full k-flex-col k-items-center k-justify-center k-gap-2 k-bg-blue-100">
-            <LoaderURL {resources} {mediaURL} complete={resourcesLoaded} error={handleError}/>
-        </div>
-    {:else if status === ViewerState.Ready && scene}
-        <div class="k-relative k-h-full k-bg-base-200">
-            <VolumeViewerComponent {scene} {startMaximized} {screenshotCallback}/>
-        </div>
-    {:else if status === ViewerState.Error}
-        <div class="k-flex k-h-full k-flex-col k-items-center k-justify-center k-gap-2 k-p-8 k-bg-red-100">
-            <ErrorMessage {errorMessage}/>
-        </div>
+<ViewerShell label="Volume viewer" {status} {downloads} error={validationError || loadError} onload={() => start(source)}>
+    {#if scene}
+        {#key source}
+            <VolumeViewerComponent {scene} {startMaximized} {onscreenshot} onerror={fail} />
+        {/key}
     {/if}
-</div>
-
-<style></style>
+</ViewerShell>

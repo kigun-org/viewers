@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Embedded tile viewer</title>
+    <link rel="stylesheet" href="/bundles/viewers/viewers.css">
+    <style>#target { width: min(100%, 960px); height: 640px; }</style>
+</head>
+<body>
+    <button id="missing">Missing manifest</button>
+    <button id="reopen">Reopen</button>
+    <button id="invalid">Invalid resources</button>
+    <div id="target"></div>
+    <img alt="Captured screenshot" hidden>
+    <script type="module">
+        import TileViewer from '/bundles/viewers/TileViewer.js';
+        const params = new URLSearchParams(location.search);
+        const manifest = params.get('manifest') ?? '/data/small/dataset.json';
+        const resources = url => [{type: 'VOLUME_TILED', url}];
+        const image = document.querySelector('img');
+        const onscreenshot = params.has('screenshot') ? blob => {
+            if (image.src) URL.revokeObjectURL(image.src);
+            image.dataset.type = blob.type;
+            image.src = URL.createObjectURL(blob);
+        } : undefined;
+        const viewer = new TileViewer({target: document.querySelector('#target'),
+            props: {resources: resources(manifest), autoload: params.has('autoload'), onscreenshot}});
+        document.querySelector('#missing').onclick = () => viewer.$set({resources: resources('/data/missing.json')});
+        document.querySelector('#reopen').onclick = () => viewer.$set({resources: resources(manifest)});
+        document.querySelector('#invalid').onclick = () => viewer.$set({resources: [{type: 'MODEL', url: manifest}]});
+    </script>
+</body>
+</html>

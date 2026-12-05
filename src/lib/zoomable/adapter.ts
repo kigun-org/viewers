@@ -1,40 +1,31 @@
-import type {Annotation, FormatAdapter, ParseResult} from "@annotorious/openseadragon";
-import type {Annotation as ZoomableAnnotation} from "$lib/base/types.ts";
+import {ShapeType, type FormatAdapter, type ImageAnnotation, type ParseResult} from '@annotorious/openseadragon';
+import type {Annotation} from '$lib/types';
 
-export class AnnotationAdapter implements FormatAdapter<Annotation, ZoomableAnnotation> {
-    parse(serialized: ZoomableAnnotation): ParseResult<Annotation> {
+export function isImageSelector(selector: unknown): selector is ImageAnnotation['target']['selector'] {
+    if (!selector || typeof selector !== 'object' || !('type' in selector) ||
+        !('geometry' in selector) || !selector.geometry || typeof selector.geometry !== 'object') return false;
+    return Object.values(ShapeType).some(type => type === selector.type) && 'bounds' in selector.geometry;
+}
+
+export class AnnotationAdapter implements FormatAdapter<ImageAnnotation, Annotation> {
+    parse({selector, ...metadata}: Annotation): ParseResult<ImageAnnotation> {
+        if (!isImageSelector(selector)) return {error: new Error('Invalid image annotation selector.')};
         return {
             parsed: {
-                id: serialized.id,
-                target: {
-                    id: serialized.target,
-                    selector: serialized.selector
-                },
-                bodies: [
-                    {
-                        annotation: serialized.id,
-                        body: serialized.body
-                    }
-                ],
-                created: serialized.created,
-                creator: serialized.creator,
-                modified: serialized.modified
+                id: metadata.id,
+                target: {annotation: metadata.id, selector},
+                bodies: [],
+                properties: metadata,
             }
-        }
+        };
     }
 
-    serialize(core: Annotation): ZoomableAnnotation {
-        const result: ZoomableAnnotation = {
-            id: core.id,
+    serialize(core: ImageAnnotation): Annotation {
+        return {
             motivation: 'identifying',
-            target: core.target.id,
+            ...core.properties,
+            id: core.id as Annotation['id'],
             selector: core.target.selector,
-        }
-
-        if (core.bodies[0]?.value) {
-            result.body = { value: core.bodies[0].value }
-        }
-
-        return result
+        };
     }
 }

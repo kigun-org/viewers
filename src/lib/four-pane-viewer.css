@@ -1,0 +1,252 @@
+@import "tailwindcss4" source(none);
+@source "./FourPaneViewer.ce.svelte";
+@source "./four-pane";
+@source "./ui";
+@source "./volume";
+@source "./tile";
+@source "./annotations";
+@source "./model";
+@source "./zoomable";
+@theme {
+    --font-sans: "Noto Sans", sans-serif;
+}
+@plugin "daisyui5" {
+    root: ".viewer";
+    include: button, input, range, checkbox, fieldset, alert, tooltip, dropdown, menu, progress, loading;
+    logs: false;
+}
+
+:host { display: block; }
+:host(.viewer-host) { width: 100%; height: 100%; }
+
+/* Reset inherited page styles before daisyUI applies its theme. */
+@layer theme {
+    .viewer {
+        all: initial;
+        direction: ltr;
+        unicode-bidi: isolate;
+        font: 16px/1.5 var(--font-sans);
+    }
+}
+
+.viewer {
+    --toolbar-height: 36px;
+    --color-primary: #066fd1;
+    --color-primary-content: #fff;
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    container-type: inline-size;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    height: 100%;
+    min-height: var(--viewer-min-height, 260px);
+    overflow: hidden;
+}
+
+.viewer [hidden] { display: none; }
+
+:host([data-stacked]) .viewer {
+    aspect-ratio: 4 / 6;
+    min-height: 0;
+}
+
+.viewer-toolbar, .pane-header {
+    display: flex;
+    align-items: center;
+    background-color: color-mix(in srgb, var(--color-base-200) 80%, transparent);
+}
+.viewer-toolbar {
+    grid-area: 1 / 1;
+    place-self: start end;
+    z-index: 3;
+    height: var(--toolbar-height);
+    gap: 12px;
+    padding-inline: 5px;
+}
+
+.panel-stack {
+    --panel-gap: 16px;
+    position: absolute;
+    z-index: 1;
+    inset: calc(var(--toolbar-height) + var(--panel-gap)) var(--panel-gap) auto auto;
+    width: min(240px, calc(100% - 2 * var(--panel-gap)));
+    max-height: calc(100% - var(--toolbar-height) - 2 * var(--panel-gap));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+}
+.options-panel {
+    min-height: 0;
+    overflow: auto;
+    pointer-events: auto;
+}
+
+.panes {
+    grid-area: 1 / 1;
+    min-height: 0;
+    display: grid;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+    gap: 1px;
+}
+.pane { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.pane > .viewport, .pane > .pane-header { grid-area: 1 / 1; }
+.pane > .pane-header { align-self: start; }
+.pane.expanded { grid-area: 1 / 1 / -1 / -1; }
+.pane-header {
+    position: relative;
+    z-index: 1;
+    min-height: var(--toolbar-height);
+    gap: 10px;
+    padding-inline: 6px;
+}
+.viewport { min-height:0; overflow:hidden; }
+.load-panel { grid-area:1/1; z-index:4; display:grid; place-items:center; }
+.viewer .load-panel button:focus-visible { outline-color: var(--color-base-content); }
+.options-panel label { display:grid; gap:4px; }
+.options-panel .fieldset-label { display:flex; gap:8px; align-items:center; }
+
+@media (pointer: coarse) {
+    .viewer { --toolbar-height: 46px; }
+    .viewer button, .viewer select, .options-panel label { min-height:44px; }
+    .viewer button, .viewer select { min-width:44px; }
+}
+
+.surface { display:grid; grid-template: minmax(0,1fr) / minmax(0,1fr); position:relative; min-height:0; }
+.switcher { grid-area:1/1; place-self:start stretch; z-index:2; }
+.pane-name { flex:0 0 5.25rem; inline-size:5.25rem; }
+.pane-label, .view-trigger { display:flex; align-items:center; padding-inline:6px; border-inline-width:1px; }
+.pane-label { border-inline-style:solid; border-inline-color:transparent; }
+.view-name-text { font-size:0.8125rem; line-height:1.25rem; font-weight:600; }
+.view-trigger { width:100%; justify-content:space-between; }
+.view-trigger:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.dropdown-content.menu { min-width:max(100%,7rem); }
+@media (pointer: coarse) { .view-trigger { min-height:44px; } }
+.pane.expanded { grid-template-rows:minmax(0,1fr); }
+.surface:has(.panes.single) .viewer-toolbar { justify-self:stretch; justify-content:flex-end; }
+.panes.single { display:block; }
+.panes.stacked { grid-template-columns: minmax(0, 1fr); }
+.panes.stacked > .pane, .slice-switcher { grid-area: 2 / 1; }
+.panes.stacked > .pane:first-child { grid-row: 1; }
+.slice-switcher { align-self: start; }
+.slice-switcher select { display: block; appearance: none; padding-inline-end: 1.5rem; text-align: start; }
+.preview { display:grid; grid-template: minmax(0,1fr) / minmax(0,1fr); height:100%; overflow:hidden; background:#101418; }
+.sample { position:relative; grid-area:1/1; place-self:center; height:85%; max-width:100%; transform:scale(var(--zoom)); }
+.sample canvas { height:100%; max-width:100%; object-fit:contain; }
+.sample span { position:absolute; inset:50% auto auto 50%; color:white; background:#19202a; padding:2px 6px; }
+.toolbar-group { display:flex; align-items:center; gap:4px; }
+.viewer .btn-square > svg {
+    inline-size: 22px;
+    block-size: 22px;
+    flex: none;
+}
+.viewer button:focus-visible,.viewer select:focus-visible,.viewer input:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.error-overlay { position:absolute; inset:0; z-index:5; background:rgb(0 0 0 / 55%); display:grid; place-items:center; overflow:auto; padding:1rem; }
+.viewer-error-icon { inline-size: 2lh; block-size: 2lh; }
+/* The pane header already paints the bar behind these controls. */
+.surface:has(.panes:not(.single)) .viewer-toolbar {
+    background-color: transparent;
+    border-bottom-color: transparent;
+}
+@container (max-width: 1040px) {
+    .surface { grid-template-rows:auto minmax(0,1fr); }
+    .panes { grid-row: 1 / -1; }
+    .viewer-toolbar {
+        justify-self: stretch;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        row-gap: 0;
+        height: auto;
+        min-height: var(--toolbar-height);
+        pointer-events: none;
+    }
+    .viewer-toolbar > * { pointer-events: auto; }
+
+    /* Reserve the local controls' space on the first line and let extra groups wrap over the image. */
+    .surface:has(.panes:not(.single)) .viewer-toolbar::before {
+        content: '';
+        flex: 1 0 min(100%, var(--local-controls-space, calc(50% + 9rem)));
+        height: calc(var(--toolbar-height) - 1px);
+    }
+    .surface:has(.switcher) { --local-controls-space: 9rem; }
+    .surface:has(.panes.stacked) { --local-controls-space: 2rem; }
+    .panel-stack {
+        grid-row: 2;
+        top: var(--panel-gap);
+        max-height: calc(100% - 2 * var(--panel-gap));
+    }
+}
+
+.viewer button[aria-pressed="true"] { box-shadow:inset 0 -3px currentColor; }
+.options-panel label { min-height:24px; }
+
+@media (forced-colors: active) {
+    .viewer button[aria-pressed="true"] { border-bottom:3px solid Highlight; }
+    .error-overlay { background:Canvas; }
+}
+
+.viewer-tooltip {
+    position: relative;
+    display: inline-flex;
+}
+
+.viewer-tooltip-label {
+    visibility: hidden;
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 100%;
+    inset-inline-end: calc(-1 * var(--tip-offset));
+    inline-size: max-content;
+    max-inline-size: 144px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--color-base-content);
+    color: var(--color-base-100);
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.viewer-tooltip:not(.dismissed):is(:hover, :has(:focus-visible)) {
+    z-index: 1;
+}
+
+.viewer-tooltip:not(.dismissed):is(:hover, :has(:focus-visible)) > .viewer-tooltip-label {
+    visibility: visible;
+    transition: visibility 0s 500ms;
+}
+
+.surface { grid-area: 1/1; min-width: 0; }
+.pane, .viewport { min-width: 0; }
+.surface.external-renderer .panes, .surface.external-renderer .pane { background: transparent; }
+.surface.external-renderer .panes { position:relative; z-index:1; pointer-events:none; }
+.surface.external-renderer .viewport, .surface.external-renderer .pane-header { pointer-events:auto; }
+.pane-local {
+    grid-area: 1 / 1;
+    place-self: end;
+    margin: 4px;
+    z-index: 2;
+    pointer-events: auto;
+    max-width: calc(100% - 8px);
+}
+.pane-local .viewer-tooltip-label { inset-block: auto 100%; }
+.pane-local:has(.tile-controls) {
+    justify-self: stretch;
+    margin: 0;
+    max-width: 100%;
+    pointer-events: none;
+}
+.slice-slider {
+    display: flex;
+    padding: .3rem .5rem;
+    background: color-mix(in srgb, var(--color-base-100) 80%, transparent);
+}
+.slice-slider input { width: 100%; }
+.viewer-action-error { position:absolute; inset:auto .5rem .5rem; width:fit-content; justify-self:end; }
+
+.loading-poster { position:absolute; inset:0; height:100%; width:100%; object-fit:contain; }
+.load-panel > .viewer-toolbar {
+    justify-self: stretch;
+    justify-content: flex-end;
+}

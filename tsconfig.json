@@ -1,6 +1,7 @@
 {
 	"compilerOptions": {
 		"allowJs": true,
+		"allowImportingTsExtensions": true,
 		"checkJs": true,
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,
@@ -22,6 +23,7 @@
 		}
 	},
 	"include": [
+		"cli/tiles/**/*.ts",
 		"src/**/*.d.ts",
 		"src/**/*.ts",
 		"src/**/*.js",

@@ -16,9 +16,8 @@
 
     import {viewBackground} from './colors'
     import {colorChannelMax} from './renderProfile'
-    import {ViewMode} from "./ViewMode";
     import {createTrackballNoHotkeysStyle} from "./interactorStyles.js";
-    import ToolbarLocal from "./ToolbarLocal.svelte";
+    import {observeRenderWindow} from "./observeRenderWindow"
     import vtkBox from "@kitware/vtk.js/Common/DataModel/Box.js";
     import vtkMath from "@kitware/vtk.js/Common/Core/Math.js";
 
@@ -28,13 +27,11 @@
     import type vtkRenderWindow from '@kitware/vtk.js/Rendering/Core/RenderWindow'
 
     let {
-        maximized = $bindable(),
-        showToolbar,
+        onerror,
         models = $bindable(),
         volume = $bindable()
     }: {
-        maximized: ViewMode | null
-        showToolbar: boolean
+        onerror: (cause: unknown) => void
         models: DisplayModel[]
         volume?: DisplayVolume
     } = $props()
@@ -44,6 +41,7 @@
     let clipPlaneNormal: Vector3 | undefined
     let clipPlaneStart: Vector3 | undefined
     let renderer: vtkRenderer | undefined
+    let genericRenderWindow: vtkGenericRenderWindow | undefined
     let renderWindow = $state.raw<vtkRenderWindow>()
     const modelActors = new Map<DisplayModel, vtkActor>()
     let volumeActor: vtkVolume | undefined
@@ -252,68 +250,81 @@
     }
 
     export function saveScreenshot() {
+        genericRenderWindow?.resize()
         return renderWindow?.captureImages()[0]
     }
 
     onMount(() => {
-        const genericRenderWindow = vtkGenericRenderWindow.newInstance();
-        genericRenderWindow.setContainer(containerElement)
-        genericRenderWindow.resize()
-
-        renderer = genericRenderWindow.getRenderer();
-        renderWindow = genericRenderWindow.getRenderWindow();
-
-        const iStyle = createTrackballNoHotkeysStyle()
-        genericRenderWindow.getInteractor().setInteractorStyle(iStyle)
-
-        renderer.setBackground(...viewBackground);
-        const camera = renderer.getActiveCamera()
-        camera.setParallelProjection(true)
-
-        for (const model of models) {
-            const actor = createModel(model)
-            modelActors.set(model, actor)
-            renderer.addActor(actor)
-        }
-
-        if (volume !== undefined) {
-            volumeActor = createVolume(volume)
-            const view = genericRenderWindow.getApiSpecificRenderWindow()
-            const type = volume.source.getPointData().getScalars().getDataType()
-            // Firefox can upload norm16 textures but sample them incorrectly with LINEAR.
-            if ((type === 'Int16Array' || type === 'Uint16Array') &&
-                /Firefox\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent) &&
-                'get3DContext' in view && view.get3DContext()?.getExtension('EXT_texture_norm16')) {
-                volumeActor.getProperty().setInterpolationTypeToNearest()
-            }
-            renderer.addVolume(volumeActor)
-        }
-
-        resetCamera()
-        if (volume) updateClipPlane()
-        return () => {
+        const grw = vtkGenericRenderWindow.newInstance({listenWindowResize: false})
+        genericRenderWindow = grw
+        let stopResize: (() => void) | undefined
+        const dispose = () => {
             renderWindow = undefined
             renderer = undefined
+            genericRenderWindow = undefined
+            stopResize?.()
+            for (const actor of modelActors.values()) {
+                actor.getMapper()?.delete()
+                actor.delete()
+            }
             modelActors.clear()
-            genericRenderWindow.delete()
+            volumeActor?.getMapper()?.delete()
+            volumeActor?.delete()
+            clipPlane?.delete()
+            const interactor = grw.getInteractor()
+            grw.delete()
+            interactor.delete()
         }
+        try {
+            grw.setContainer(containerElement)
+            const view = grw.getApiSpecificRenderWindow()
+            const context = 'get3DContext' in view ? view.get3DContext() : null
+            if ('get3DContext' in view && !context) throw new Error('WebGL is unavailable.')
+            stopResize = observeRenderWindow(grw, containerElement)
+
+            renderer = grw.getRenderer();
+            renderWindow = grw.getRenderWindow();
+
+            const iStyle = createTrackballNoHotkeysStyle()
+            grw.getInteractor().setInteractorStyle(iStyle)
+
+            renderer.setBackground(...viewBackground);
+            const camera = renderer.getActiveCamera()
+            camera.setParallelProjection(true)
+
+            for (const model of models) {
+                const actor = createModel(model)
+                modelActors.set(model, actor)
+                renderer.addActor(actor)
+            }
+
+            if (volume !== undefined) {
+                volumeActor = createVolume(volume)
+                const type = volume.source.getPointData().getScalars().getDataType()
+                // Firefox can upload norm16 textures but sample them incorrectly with LINEAR.
+                if ((type === 'Int16Array' || type === 'Uint16Array') &&
+                    /Firefox\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent) &&
+                    context?.getExtension('EXT_texture_norm16')) {
+                    volumeActor.getProperty().setInterpolationTypeToNearest()
+                }
+                renderer.addVolume(volumeActor)
+            }
+
+            resetCamera()
+            if (volume) updateClipPlane()
+        } catch (cause) {
+            dispose()
+            onerror(cause)
+            return
+        }
+        return dispose
     })
 </script>
 
-<div class="k-relative"
-     class:k-hidden={maximized !== null && maximized !== ViewMode.THREE_D}
-     class:maximized={maximized === ViewMode.THREE_D}>
-
-    <div bind:this={containerElement} style="min-height: 200px; aspect-ratio: 4 / 3"></div>
-
-    {#if showToolbar}
-        <ToolbarLocal viewMode={ViewMode.THREE_D} bind:maximized={maximized}/>
-    {/if}
-</div>
+<div bind:this={containerElement} class="volume-renderer"></div>
 
 <style>
-    .maximized {
-        grid-column: span 2;
-        grid-row: span 2;
+    .volume-renderer {
+        height: 100%;
     }
 </style>

@@ -1,9 +1,10 @@
 import {svelte} from '@sveltejs/vite-plugin-svelte';
 import {resolve} from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, mergeConfig} from 'vite';
+import {tileConfig} from './vite.tiles.ts';
 import {viteStaticCopy} from 'vite-plugin-static-copy'
 
-export default defineConfig({
+export default defineConfig(mergeConfig(tileConfig, {
     publicDir: 'static',
     optimizeDeps: {
         exclude: ['itk-wasm', '@itk-wasm/mesh-io', '@itk-wasm/image-io', '@itk-wasm/dicom']
@@ -44,6 +45,6 @@ export default defineConfig({
                 }
             ],
         }),
-        svelte()
+        svelte({emitCss: false})
     ]
-});
+}));

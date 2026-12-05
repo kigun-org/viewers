@@ -1,2 +1,8 @@
+blockExoticSubdeps: false
+overrides:
+  # Neuroglancer imports icons added after Ikonate's last npm release.
+  "neuroglancer>ikonate": "https://codeload.github.com/mikolajdobrucki/ikonate/tar.gz/a86b4107c6ec717e7877f880a930d1ccf0b59d89"
 allowBuilds:
+  core-js: false
+  msgpackr-extract: false
   protobufjs: true

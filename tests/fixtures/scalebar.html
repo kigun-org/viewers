@@ -11,7 +11,7 @@
     <script type="module">
         import {mount, unmount} from 'svelte';
         import Zoomable from '/src/lib/Zoomable.svelte';
-        import '/src/lib/tailwind.css';
+        import ZoomableAnnotationHarness from './ZoomableAnnotationHarness.svelte';
 
         const slide = document.createElement('canvas');
         slide.width = 1600;
@@ -23,14 +23,23 @@
             type: 'legacy-image-pyramid',
             levels: [{width: slide.width, height: slide.height, url: slide.toDataURL()}],
         };
-        const mpp = new URLSearchParams(location.search).get('mpp');
+        const options = new URLSearchParams(location.search);
+        const mpp = options.get('mpp');
         const resource = {
-            type: 'ZOOMABLE',
-            url: URL.createObjectURL(new Blob([JSON.stringify(source)], {type: 'application/json'})),
+            type: 'IMAGE_TILED',
+            url: options.get('source') ?? URL.createObjectURL(new Blob([JSON.stringify(source)], {type: 'application/json'})),
             params: mpp === null ? {} : {mpp: Number(mpp)},
         };
         function mountViewer() {
-            return mount(Zoomable, {target: document.querySelector('main'), props: {resource}});
+            const target = document.querySelector('main');
+            if (options.has('annotations')) return mount(ZoomableAnnotationHarness, {target, props: {resource}});
+            return mount(Zoomable, {
+                target,
+                props: {
+                    resources: options.has('multiple') ? [resource, resource] : [resource],
+                    autoload: !options.has('manual'),
+                },
+            });
         }
         let viewer = mountViewer();
         const toggle = document.querySelector('#toggle');

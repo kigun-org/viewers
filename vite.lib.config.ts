@@ -1,6 +1,7 @@
 import {svelte} from '@sveltejs/vite-plugin-svelte';
 import {resolve} from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, mergeConfig, type UserConfig} from 'vite';
+import {tileConfig} from './vite.tiles.ts';
 import {viteStaticCopy} from 'vite-plugin-static-copy'
 
 let entries = [
@@ -8,6 +9,7 @@ let entries = [
     resolve(import.meta.dirname, 'src/lib/Zoomable.svelte'),
 
     resolve(import.meta.dirname, 'src/lib/VolumeViewer.svelte'),
+    resolve(import.meta.dirname, 'src/lib/TileViewer.svelte'),
     // resolve(import.meta.dirname, 'src/lib/MapViewer.svelte'),
     resolve(import.meta.dirname, 'src/lib/loaders/dicom/DICOMLoader.svelte'),
     resolve(import.meta.dirname, 'src/lib/loaders/pdf/PDFLoader.svelte'),
@@ -23,7 +25,7 @@ if (customArgIndex > 0 && process.argv.length >= customArgIndex) {
     cssFileName = entry[0]
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => mergeConfig(tileConfig, {
     base: '/static/js/viewers/',
     publicDir: false,
     optimizeDeps: {
@@ -38,6 +40,16 @@ export default defineConfig(({ mode }) => ({
     plugins: [
         viteStaticCopy({
             targets: [
+                {
+                    src: 'node_modules/neuroglancer/LICENSE',
+                    dest: 'licenses',
+                    rename: {stripBase: true, name: 'Neuroglancer.txt'}
+                },
+                {
+                    src: 'node_modules/@fontsource/noto-sans/LICENSE',
+                    dest: 'licenses',
+                    rename: {stripBase: true, name: 'Noto-Sans.txt'}
+                },
                 {
                     src: 'node_modules/@itk-wasm/image-io/dist/pipelines/nrrd-read-*.{js,wasm,wasm.zst}',
                     dest: 'pipelines',
@@ -90,4 +102,4 @@ export default defineConfig(({ mode }) => ({
             cssFileName: cssFileName
         }
     }
-}));
+} satisfies UserConfig));

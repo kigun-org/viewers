@@ -6,11 +6,13 @@
     import vtkMath from '@kitware/vtk.js/Common/Core/Math';
     import vtkResliceCursorWidget from "@kitware/vtk.js/Widgets/Widgets3D/ResliceCursorWidget";
 
-    import {onMount, onDestroy, untrack} from "svelte";
+    import {onDestroy, untrack} from "svelte";
 
     import {ViewMode} from "./ViewMode.js";
     import {getColor256} from "./colors.js";
-    import ToolbarGlobal from "./ToolbarGlobal.svelte";
+    import ViewerLayout from '../ui/ViewerLayout.svelte'
+    import ViewerControls from '../ui/ViewerControls.svelte'
+    import ObjectList from './ObjectList.svelte'
     import Window2D from "./Window2D.svelte";
     import Window3D from "./Window3D.svelte";
     import {InterpolationMode} from '@kitware/vtk.js/Imaging/Core/AbstractImageInterpolator/Constants'
@@ -22,9 +24,10 @@
     let windowCoronal = $state<ReturnType<typeof Window2D>>()
     let windowSagittal = $state<ReturnType<typeof Window2D>>()
 
-    let {scene, screenshotCallback, startMaximized = false}: {
+    let {scene, onscreenshot, startMaximized = false, onerror}: {
         scene: LoadedScene
-        screenshotCallback?: VolumeProps['screenshotCallback']
+        onscreenshot?: VolumeProps['onscreenshot']
+        onerror: (cause: unknown) => void
         startMaximized?: boolean
     } = $props()
 
@@ -39,52 +42,69 @@
         clip: {enabled: false, min: 0, max: 0, position: 0},
     })
 
-    // svelte-ignore state_referenced_locally
-    let maximized = $state.raw<ViewMode | null>((startMaximized || volume === undefined) ? ViewMode.THREE_D : null)
-
-    /* Only show 2D views if viewing a volume */
-    const show2D = loaded.volume !== undefined
+    const sliceModes = [ViewMode.AXIAL, ViewMode.CORONAL, ViewMode.SAGITTAL]
+    const panes = [ViewMode.THREE_D.label, ...(loaded.volume ? sliceModes.map(view => view.label) : [])]
+    let visiblePanes = $state.raw<string[]>(panes)
     // vtk.js 38's linear reslicer reads packed RGB channels from adjacent voxels.
     const interpolationMode = loaded.volume?.params.rgb ? InterpolationMode.NEAREST : InterpolationMode.LINEAR
 
-    /* Show object list if more than one model/volume is loaded */
-    let objectListVisible = loaded.models.length > 1 || show2D
+    let mounted = true
+    let hideAxisTimeout: ReturnType<typeof setTimeout> | undefined
+    onDestroy(() => {
+        mounted = false
+        clearTimeout(hideAxisTimeout)
+        widget.delete()
+    })
 
     async function saveScreenshot() {
-        if (!screenshotCallback) return
-        const callback = screenshotCallback
-        const views = {Axial: windowAxial, Coronal: windowCoronal, Sagittal: windowSagittal, '3D': window3D}
-        const panels = maximized ? [views[maximized.label]] : [windowAxial, window3D, windowCoronal, windowSagittal]
-        const images: HTMLImageElement[] = []
-        for (const panel of panels) {
+        const callback = onscreenshot
+        if (!callback) return
+        const views: Record<string, {saveScreenshot(): Promise<string> | undefined} | undefined> = {
+            '3D': window3D, Axial: windowAxial, Coronal: windowCoronal, Sagittal: windowSagittal,
+        }
+        const panels = visiblePanes.map(pane => views[pane])
+        const images = await Promise.all(panels.map(async panel => {
             const url = await panel?.saveScreenshot()
-            if (!url) return
+            if (!url) throw new Error('Could not capture the volume view.')
             const image = new Image()
             image.src = url
             await image.decode()
-            images.push(image)
-        }
-        const columns = images.length === 1 ? 1 : 2
-        const {width, height} = images[0]
+            return image
+        }))
+        if (!mounted || !images.length) return
+
+        const columns = images.length === 4 ? 2 : 1
+        const rows = Math.ceil(images.length / columns)
+        const widths = Array.from({length: columns}, (_, column) =>
+            Math.max(...images.filter((_, i) => i % columns === column).map(image => image.naturalWidth)))
+        const heights = Array.from({length: rows}, (_, row) =>
+            Math.max(...images.slice(row * columns, (row + 1) * columns).map(image => image.naturalHeight)))
         const canvas = document.createElement('canvas')
-        canvas.width = width * columns
-        canvas.height = height * columns
+        canvas.width = widths.reduce((sum, width) => sum + width, 0)
+        canvas.height = heights.reduce((sum, height) => sum + height, 0)
         const context = canvas.getContext('2d')
         if (!context) return
-        context.imageSmoothingEnabled = false
-        images.forEach((image, i) => context.drawImage(image, (i % columns) * width, Math.floor(i / columns) * height))
-        canvas.toBlob(blob => { if (blob) callback(blob) }, 'image/png')
+        let y = 0
+        for (let row = 0; row < rows; row++) {
+            let x = 0
+            for (let column = 0; column < columns; column++) {
+                const image = images[row * columns + column]
+                if (image) context.drawImage(image, x, y)
+                x += widths[column]
+            }
+            y += heights[row]
+        }
+        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+        if (blob && mounted) await callback(blob)
     }
 
-    let hideAxisTimeout: ReturnType<typeof setTimeout> | undefined
-    onDestroy(() => clearTimeout(hideAxisTimeout))
     const scaleInPixels = true
     // Set size in CSS pixel space because scaleInPixels defaults to true
     const handleScale = 15
     const handleOpacity = 255
 
-    let initialWindow = 4000
-    let initialLevel = 1000
+    const initialWindow = loaded.volume?.params.window ?? 4000
+    const initialLevel = loaded.volume?.params.level ?? 1000
 
     const widget = vtkResliceCursorWidget.newInstance();
     const initialPlanesState = {...widget.getWidgetState().getPlanes()};
@@ -158,7 +178,7 @@
     }
 
     function resetCamera(only2D: boolean = false) {
-        if (volume !== undefined) {
+        if (loaded.volume !== undefined) {
             widget.getWidgetState().setPlanes({...initialPlanesState})
             const image = widget.getWidgetState().getImage()
             if (image) widget.setCenter(image.getCenter())
@@ -202,17 +222,14 @@
         }, 1000)
     }
 
-    onMount(() => {
-        if (volume !== undefined) {
-            initialWindow = volume.params.window
-            initialLevel = volume.params.level
-
+    function registerSlice(view: SliceView) {
+        viewAttributes.push(view)
+        if (viewAttributes.length !== sliceModes.length || !loaded.volume) return
+        const image = loaded.volume.source
+        try {
             initWidgetState()
-
-            const image = volume.source
             widget.setImage(image)
-
-            widget.setScaleInPixels(scaleInPixels) // On change: viewAttributes.forEach((obj) => { obj.interactor.render() })
+            widget.setScaleInPixels(scaleInPixels)
 
             viewAttributes.forEach(obj => {
                 obj.reslice.setInputData(image)
@@ -271,30 +288,44 @@
             })
 
             resetCamera(true)
+        } catch (cause) {
+            onerror(cause)
         }
-    })
+    }
+
+    function unregisterSlice(view: SliceView) {
+        viewAttributes.splice(viewAttributes.indexOf(view), 1)
+    }
 </script>
 
-<div class="k-relative k-w-full k-h-full">
-    <div class="k-grid k-grid-cols-2">
-        <Window3D bind:models={models} bind:maximized={maximized} bind:this={window3D}
-                  bind:volume={volume} showToolbar={show2D}/>
-        {#if show2D}
-            <Window2D bind:this={windowAxial} bind:maximized={maximized} {scaleInPixels}
-                      {pointerEntered} {pointerLeft} {interpolationMode}
-                      {viewAttributes} viewMode={ViewMode.AXIAL} {widget}/>
-            <Window2D bind:this={windowCoronal} bind:maximized={maximized} {scaleInPixels}
-                      {pointerEntered} {pointerLeft} {interpolationMode}
-                      {viewAttributes} viewMode={ViewMode.CORONAL} {widget}/>
-            <Window2D bind:this={windowSagittal} bind:maximized={maximized} {scaleInPixels}
-                      {pointerEntered} {pointerLeft} {interpolationMode}
-                      {viewAttributes} viewMode={ViewMode.SAGITTAL} {widget}/>
-        {/if}
-    </div>
-    <ToolbarGlobal bind:models={models} bind:volume={volume} {objectListVisible}
-                   {resetCamera} {resetWindowLevel} screenshot={saveScreenshot}
-                   {updateShift} {updateClipPlane}
-                   showWindowLevelButton={show2D}
-                   showScreenshotButton={Boolean(screenshotCallback)}
-                   toolbarBackground={!show2D}/>
-</div>
+{#snippet objects()}
+    <ObjectList bind:models bind:volume {updateClipPlane} {updateShift} />
+{/snippet}
+
+{#snippet toolbar()}
+    <ViewerControls resetCamera={() => resetCamera()}
+                    resetWindowLevel={loaded.volume ? resetWindowLevel : undefined}
+                    {objects}
+                    capture={onscreenshot ? saveScreenshot : undefined} />
+{/snippet}
+
+{#snippet pane(name: string)}
+    {#if name === ViewMode.THREE_D.label}
+        <Window3D bind:models bind:volume bind:this={window3D} {onerror} />
+    {:else if name === ViewMode.AXIAL.label}
+        <Window2D bind:this={windowAxial} viewMode={ViewMode.AXIAL} {viewAttributes}
+                  {widget} {scaleInPixels} {pointerEntered} {pointerLeft} {interpolationMode}
+                  {registerSlice} {unregisterSlice} {onerror} />
+    {:else if name === ViewMode.CORONAL.label}
+        <Window2D bind:this={windowCoronal} viewMode={ViewMode.CORONAL} {viewAttributes}
+                  {widget} {scaleInPixels} {pointerEntered} {pointerLeft} {interpolationMode}
+                  {registerSlice} {unregisterSlice} {onerror} />
+    {:else if name === ViewMode.SAGITTAL.label}
+        <Window2D bind:this={windowSagittal} viewMode={ViewMode.SAGITTAL} {viewAttributes}
+                  {widget} {scaleInPixels} {pointerEntered} {pointerLeft} {interpolationMode}
+                  {registerSlice} {unregisterSlice} {onerror} />
+    {/if}
+{/snippet}
+
+<ViewerLayout {panes} initialMaximized={startMaximized ? ViewMode.THREE_D.label : undefined}
+              {pane} {toolbar} onlayout={names => visiblePanes = names} />

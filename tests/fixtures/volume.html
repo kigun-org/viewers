@@ -3,14 +3,16 @@
 <head>
     <meta charset="utf-8">
     <title>Volume viewer test</title>
-    <style>main { width: 480px }</style>
+    <style>main { width: min(100%, 800px) }</style>
 </head>
 <body>
     <main></main>
     <img alt="Captured screenshot">
     <button id="unmount">Unmount</button>
+    <button id="replace">Replace scene</button>
     <script type="module">
         import {mount, unmount} from 'svelte'
+        import {createSubscriber} from 'svelte/reactivity'
         import Viewer from '/src/lib/VolumeViewer.svelte'
         const model = Object.freeze({type: 'MODEL', url: 'triangle.stl', params: null})
         const volume = Object.freeze({type: 'VOLUME', url: 'cube.nrrd', params: Object.freeze({normalize_range: true})})
@@ -26,21 +28,36 @@
             }}],
             model: [model],
             duplicate: [volume, volume],
+            empty: [],
             rgb: [{type: 'VOLUME', url: 'rgb.nrrd', params: {rgb: true, window: 255, level: 127.5}}],
         }
-        const resources = scenes[mode] ?? [model, volume]
+        let resources = scenes[mode] ?? [model, volume]
+        let notify
+        const subscribe = createSubscriber(update => {
+            notify = update
+            return () => { notify = undefined }
+        })
         const viewer = mount(Viewer, {
             target: document.querySelector('main'),
             props: {
-                resources,
+                get resources() {
+                    subscribe()
+                    return resources
+                },
+                autoload: query.has('autoload'),
+                startMaximized: query.has('maximized'),
                 mediaURL: '/tests/fixtures/',
-                screenshotCallback(blob) {
+                onscreenshot(blob) {
                     const image = document.querySelector('img')
                     image.dataset.type = blob.type
                     image.src = URL.createObjectURL(blob)
                 },
             },
         })
+        document.querySelector('#replace').onclick = () => {
+            resources = [model]
+            notify?.()
+        }
         document.querySelector('#unmount').onclick = () => unmount(viewer)
     </script>
 </body>

@@ -1,53 +1,41 @@
-import type {ModelParams, VolumeParams} from './volume/types'
-export type {VolumeProps} from './volume/types'
+import type { Annotation } from './base/types';
+import type { SceneResource } from './volume/types';
+
+export type { Annotation } from './base/types';
+export type { VolumeProps } from './volume/types';
 
 export enum ResourceType {
-    MODEL = "MODEL",
-    VOLUME = "VOLUME",
-    MODEL_AR = "MODEL_AR",
-    ZOOMABLE = "ZOOMABLE"
+    MODEL = 'MODEL',
+    VOLUME = 'VOLUME',
+    MODEL_AR = 'MODEL_AR',
+    IMAGE_TILED = 'IMAGE_TILED',
+    VOLUME_TILED = 'VOLUME_TILED',
 }
 
-export type ResourceParams = Partial<ModelParams & VolumeParams> & {
-    mpp?: number,
-}
+export type TileResource = { type: 'VOLUME_TILED'; url: string; name?: string };
+export type ZoomableResource = {
+    type: 'IMAGE_TILED';
+    url: string;
+    name?: string;
+    params?: { mpp?: number };
+    annotations?: readonly Annotation[];
+};
+export type ARModelResource = {
+    type: 'MODEL_AR';
+    url: string;
+    name?: string;
+    poster?: string;
+    annotations?: readonly Annotation[];
+};
+export type Resource = SceneResource | TileResource | ZoomableResource | ARModelResource;
 
-export type Resource = {
-    type: ResourceType,
-    url: string,
-    poster?: string,
-    params?: ResourceParams
-}
-
-
-export type SlideProps = {
-    resource: Resource,
-    screenshotCallback?: (image: Blob) => void,
-    annotationCallback?: (annotations: {}[]) => Promise<{}[]>,
-}
-
-export type SlideComponentProps = {
-    url: string,
-    mpp?: number,
-    annotations?: {}[],
-    screenshotCallback?: (image: Blob) => void
-    annotationCallback?: (annotations: {}[]) => Promise<{}[]>,
-}
-
-
-export type ModelProps = {
-    resource: Resource,
-    annotations?: {}[],
-    baseURL?: string,
-    screenshotCallback?: (image: Blob) => void,
-    annotationCallback?: (annotations: {}[]) => Promise<{}[]>
-}
-
-export type ModelComponentProps = {
-    modelURL: string,
-    posterURL?: string,
-    annotations?: {}[],
-    baseURL: string,
-    screenshotCallback?: (image: Blob) => void,
-    annotationCallback?: (annotations: {}[]) => Promise<{}[]>
+export type ScreenshotHandler = (image: Blob) => void | Promise<void>;
+export type AnnotationAccess = { userId?: number; mode?: 'edit' | 'interact' };
+type Result<T> = T | Promise<T>;
+export interface AnnotationCallbacks<R> {
+    annotationAccess?: AnnotationAccess;
+    onannotationload?: (resource: R, signal: AbortSignal) => Result<readonly Annotation[]>;
+    onannotationcreate?: (resource: R, annotation: Annotation) => Result<Annotation>;
+    onannotationupdate?: (resource: R, annotation: Annotation) => Result<Annotation>;
+    onannotationdelete?: (resource: R, id: Annotation['id']) => Result<void>;
 }

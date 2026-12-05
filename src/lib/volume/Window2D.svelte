@@ -23,8 +23,7 @@
 
     import {onMount} from 'svelte'
 
-    import {ViewMode} from "./ViewMode.js";
-    import ToolbarLocal from "./ToolbarLocal.svelte";
+    import {observeRenderWindow} from "./observeRenderWindow"
     import vtkMath from "@kitware/vtk.js/Common/Core/Math.js";
 
     import type {vtkResliceCursorWidget} from '@kitware/vtk.js/Widgets/Widgets3D/ResliceCursorWidget'
@@ -36,8 +35,10 @@
 
     let {
         viewMode,
-        maximized = $bindable(),
         viewAttributes,
+        registerSlice,
+        unregisterSlice,
+        onerror,
         widget,
 
         // On change: viewAttributes.forEach((obj) => { obj.interactor.render() }),
@@ -62,8 +63,10 @@
         windowLevelEnabled = true
     }: {
         viewMode: SliceMode
-        maximized: ViewMode | null
         viewAttributes: SliceView[]
+        registerSlice: (view: SliceView) => void
+        unregisterSlice: (view: SliceView) => void
+        onerror: (cause: unknown) => void
         widget: vtkResliceCursorWidget
         scaleInPixels: boolean
         pointerEntered: () => void
@@ -81,6 +84,7 @@
     let element: HTMLDivElement
 
     let view: SliceView | undefined
+    let genericRenderWindow: vtkGenericRenderWindow | undefined
 
     let sliderState = $state({min: 0, max: 0, value: 0})
 
@@ -105,6 +109,7 @@
     }
 
     export function saveScreenshot() {
+        genericRenderWindow?.resize()
         return view?.renderWindow.captureImages()[0]
     }
 
@@ -195,94 +200,119 @@
     }
 
     onMount(() => {
-        const grw = vtkGenericRenderWindow.newInstance()
-        grw.setContainer(element)
-        grw.resize()
-
-        const renderer = grw.getRenderer()
-        const interactor = grw.getInteractor()
-        renderer.getActiveCamera().setParallelProjection(true)
-        renderer.setBackground(...backgroundColor)
-        interactor.setInteractorStyle(windowLevelEnabled
-            ? vtkInteractorStyleImage.newInstance()
-            : vtkInteractorStyleTrackballCamera.newInstance())
-        interactor.onPointerEnter(handlePointerEnter)
-        interactor.onPointerLeave(handlePointerLeave)
-
-        const widgetManager = vtkWidgetManager.newInstance()
-        widgetManager.setRenderer(renderer)
-        const widgetInstance = widgetManager.addWidget(widget, viewMode.viewType)
-        if (!widgetInstance) {
-            widgetManager.delete()
+        const grw = vtkGenericRenderWindow.newInstance({listenWindowResize: false})
+        genericRenderWindow = grw
+        const cleanups: (() => void)[] = [() => {
+            genericRenderWindow = undefined
+            const interactor = grw.getInteractor()
             grw.delete()
-            throw new Error('Could not attach the reslice cursor to the slice view.')
+            interactor.delete()
+        }]
+        const dispose = () => {
+            for (const cleanup of cleanups.reverse()) cleanup()
         }
-        widgetInstance.setEnableTranslation(translationEnabled)
-        widgetInstance.setEnableRotation(rotationEnabled)
-        widgetInstance.setScaleInPixels(scaleInPixels)
-        widgetInstance.setKeepOrthogonality(keepOrthogonality)
-        widgetInstance.setCursorStyles(appCursorStyles)
-        widgetManager.enablePicking()
-        // Use to update all renderers buffer when actors are moved
-        widgetManager.setCaptureOn(CaptureOn.MOUSE_MOVE)
+        try {
+            grw.setContainer(element)
+            const apiView = grw.getApiSpecificRenderWindow()
+            if ('get3DContext' in apiView && !apiView.get3DContext()) throw new Error('WebGL is unavailable.')
+            cleanups.push(observeRenderWindow(grw, element))
 
-        const reslice = vtkImageReslice.newInstance()
-        reslice.setSlabMode(slabMode) // On change: updateViews()
-        reslice.setSlabNumberOfSlices(slabNumberOfSlices) // On change: updateViews()
-        reslice.setInterpolationMode(interpolationMode)
-        reslice.setTransformInputSampling(false)
-        reslice.setAutoCropOutput(true)
-        reslice.setOutputDimensionality(2)
+            const renderer = grw.getRenderer()
+            const interactor = grw.getInteractor()
+            renderer.getActiveCamera().setParallelProjection(true)
+            renderer.setBackground(...backgroundColor)
+            interactor.setInteractorStyle(windowLevelEnabled
+                ? vtkInteractorStyleImage.newInstance()
+                : vtkInteractorStyleTrackballCamera.newInstance())
+            interactor.onPointerEnter(handlePointerEnter)
+            interactor.onPointerLeave(handlePointerLeave)
 
-        const resliceMapper = vtkImageMapper.newInstance()
-        resliceMapper.setInputConnection(reslice.getOutputPort())
-        resliceMapper.setPreferSizeOverAccuracy(true)
+            const widgetManager = vtkWidgetManager.newInstance()
+            widgetManager.setRenderer(renderer)
+            const widgetInstance = widgetManager.addWidget(widget, viewMode.viewType)
+            cleanups.push(() => widgetManager.delete())
+            if (!widgetInstance) throw new Error('Could not attach the reslice cursor to the slice view.')
+            widgetInstance.setEnableTranslation(translationEnabled)
+            widgetInstance.setEnableRotation(rotationEnabled)
+            widgetInstance.setScaleInPixels(scaleInPixels)
+            widgetInstance.setKeepOrthogonality(keepOrthogonality)
+            widgetInstance.setCursorStyles(appCursorStyles)
+            widgetManager.enablePicking()
+            // Use to update all renderers buffer when actors are moved
+            widgetManager.setCaptureOn(CaptureOn.MOUSE_MOVE)
 
-        const resliceActor = vtkImageSlice.newInstance()
-        resliceActor.setMapper(resliceMapper)
+            const reslice = vtkImageReslice.newInstance()
+            reslice.setSlabMode(slabMode) // On change: updateViews()
+            reslice.setSlabNumberOfSlices(slabNumberOfSlices) // On change: updateViews()
+            reslice.setInterpolationMode(interpolationMode)
+            reslice.setTransformInputSampling(false)
+            reslice.setAutoCropOutput(true)
+            reslice.setOutputDimensionality(2)
 
-        const orientationWidget = vtkOrientationMarkerWidget.newInstance({actor: createAxes(), interactor})
-        orientationWidget.setEnabled(true)
-        orientationWidget.setViewportCorner(
-            vtkOrientationMarkerWidget.Corners.BOTTOM_RIGHT
-        )
-        orientationWidget.setViewportSize(0.15)
-        orientationWidget.setMinPixelSize(100) // 50
-        orientationWidget.setMaxPixelSize(300) // 200
+            const resliceMapper = vtkImageMapper.newInstance()
+            resliceMapper.setInputConnection(reslice.getOutputPort())
+            resliceMapper.setPreferSizeOverAccuracy(true)
 
-        const componentState: SliceView = {
-            viewType: viewMode.viewType, renderer, interactor, renderWindow: grw.getRenderWindow(),
-            reslice, resliceActor, widgetInstance, slider: sliderState,
+            const resliceActor = vtkImageSlice.newInstance()
+            resliceActor.setMapper(resliceMapper)
+
+            const axes = createAxes()
+            const orientationWidget = vtkOrientationMarkerWidget.newInstance({actor: axes, interactor})
+            cleanups.push(() => {
+                orientationWidget.delete()
+                axes.delete()
+                resliceActor.delete()
+                resliceMapper.delete()
+                reslice.delete()
+            })
+            orientationWidget.setEnabled(true)
+            orientationWidget.setViewportCorner(
+                vtkOrientationMarkerWidget.Corners.BOTTOM_RIGHT
+            )
+            orientationWidget.setViewportSize(0.15)
+            orientationWidget.setMinPixelSize(100) // 50
+            orientationWidget.setMaxPixelSize(300) // 200
+
+            const componentState: SliceView = {
+                viewType: viewMode.viewType, renderer, interactor, renderWindow: grw.getRenderWindow(),
+                reslice, resliceActor, widgetInstance, slider: sliderState,
+            }
+            view = componentState
+            cleanups.push(() => {
+                view = undefined
+                unregisterSlice(componentState)
+            })
+            registerSlice(componentState)
+        } catch (cause) {
+            dispose()
+            onerror(cause)
+            return
         }
-        view = componentState
-        viewAttributes.push(componentState)
-        return () => {
-            view = undefined
-            viewAttributes.splice(viewAttributes.indexOf(componentState), 1)
-            orientationWidget.delete()
-            widgetManager.delete()
-            grw.delete()
-        }
+        return dispose
     })
 </script>
 
-<div class="k-relative"
-     class:maximized={maximized === viewMode}
-     class:k-hidden={maximized !== null && maximized !== viewMode}>
-
-    <div bind:this={element} style="min-height: 200px; aspect-ratio: 4 / 3"></div>
-
-    <ToolbarLocal viewMode={viewMode} bind:maximized={maximized} />
-
-    <div class="k-absolute k-bottom-0 k-left-0 k-right-0 k-px-1 k-pt-1 k-bg-base-200/90">
-        <input type="range" class="k-range k-range-xs k-w-full"
-               min={sliderState.min} max={sliderState.max} bind:value={() => sliderState.value, updateSliderValue}/>
+<div class="volume-viewport">
+    <div bind:this={element} class="volume-renderer"></div>
+    <div class="volume-slice-controls slice-slider">
+        <input type="range" class="range range-xs" aria-label={`${viewMode.label} slice`}
+               min={sliderState.min} max={sliderState.max} step="any" bind:value={() => sliderState.value, updateSliderValue}/>
     </div>
 </div>
 
 <style>
-    .maximized {
-        grid-column: span 2;
-        grid-row: span 2;
+    .volume-viewport {
+        position: relative;
+        height: 100%;
+    }
+
+    .volume-renderer {
+        position: absolute;
+        inset: 0;
+    }
+
+    .volume-slice-controls {
+        position: absolute;
+        inset: auto 0 0;
     }
 </style>

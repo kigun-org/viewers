@@ -28,7 +28,7 @@ async function renderPhantom(page: Page, type: keyof typeof formats, channels: n
         body: Buffer.concat([Buffer.from(header), gzipSync(Buffer.from(data.buffer))]),
     }), {times: 1})
     await page.goto('/tests/fixtures/volume.html?scene=phantom&components=' + channels + '&low=' + low + '&high=' + high)
-    await page.getByRole('button', {name: 'Click to load data'}).click()
+    await page.getByRole('button', {name: 'Load data'}).click()
     await page.getByRole('button', {name: 'Save screenshot'}).click()
     const img = page.getByAltText('Captured screenshot')
     await expect(img).toHaveAttribute('data-type', 'image/png')
@@ -42,7 +42,7 @@ async function renderPhantom(page: Page, type: keyof typeof formats, channels: n
         // Downsample the 3D quadrant, including the background around the phantom.
         const values: number[] = []
         for (let j = 0; j < 25; j++) for (let i = 0; i < 25; i++) {
-            const x = (.55 + i / 60) * canvas.width, y = (.05 + j / 60) * canvas.height
+            const x = (.05 + i / 60) * canvas.width, y = (.05 + j / 60) * canvas.height
             values.push(...ctx.getImageData(x, y, 1, 1).data.slice(0, 3))
         }
         return values

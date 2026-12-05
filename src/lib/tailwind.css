@@ -1,3 +1,13 @@
+@import "./fonts.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.viewers {
+    font-family: "Noto Sans", sans-serif;
+}
+
+.viewers .volume-nav-bar {
+    background-color: color-mix(in srgb, var(--fallback-b2, oklch(var(--b2, 96% 0 0))) 80%, transparent);
+}
