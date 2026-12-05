@@ -1,4 +1,5 @@
 <script lang="ts">
+    import MapPinPlus from '@lucide/svelte/icons/map-pin-plus';
     import type {Annotation, AnnotationCallbacks, GLTFModelResource, ScreenshotHandler} from '$lib/types';
     import AnnotationPanel from '$lib/annotations/AnnotationPanel.svelte';
     import {createAnnotations} from '$lib/annotations/annotations.svelte';
@@ -63,8 +64,10 @@
             </label>
         {/if}
         {#if annotations.canCreate}
-            <button type="button" class="btn btn-sm" disabled={annotations.busy}
-                    aria-pressed={placingPin} onclick={() => placingPin = !placingPin}>Add pin</button>
+            <button type="button" class="btn btn-sm btn-square" disabled={annotations.busy}
+                    aria-label="Add pin" title="Add pin" aria-pressed={placingPin} onclick={() => placingPin = !placingPin}>
+                <MapPinPlus aria-hidden="true" />
+            </button>
         {/if}
     </AnnotationPanel>
 {/snippet}

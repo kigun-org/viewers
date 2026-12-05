@@ -1,5 +1,7 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
+    import Pencil from '@lucide/svelte/icons/pencil';
+    import Trash from '@lucide/svelte/icons/trash';
     import type {Annotation} from '$lib/types';
     import type {AnnotationState} from './annotations.svelte';
 
@@ -51,12 +53,16 @@
                 <li class:selected={selected === annotation.id}>
                     <span>{label}</span>
                     {#if annotations.canUpdate(annotation)}
-                        <button type="button" class="btn btn-sm" disabled={annotations.busy} aria-label={`Edit ${label}`}
-                                onclick={() => edit(annotation)}>Edit</button>
+                        <button type="button" class="btn btn-sm btn-square btn-outline" disabled={annotations.busy}
+                                aria-label={`Edit ${label}`} title={`Edit ${label}`} onclick={() => edit(annotation)}>
+                            <Pencil aria-hidden="true" />
+                        </button>
                     {/if}
                     {#if annotations.canDelete(annotation)}
-                        <button type="button" class="btn btn-sm" disabled={annotations.busy} aria-label={`Delete ${label}`}
-                                onclick={() => remove(annotation)}>Delete</button>
+                        <button type="button" class="btn btn-sm btn-square btn-outline btn-error" disabled={annotations.busy}
+                                aria-label={`Delete ${label}`} title={`Delete ${label}`} onclick={() => remove(annotation)}>
+                            <Trash aria-hidden="true" />
+                        </button>
                     {/if}
                 </li>
             {:else}

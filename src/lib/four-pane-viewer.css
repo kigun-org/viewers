@@ -34,6 +34,7 @@
     --color-primary: #066fd1;
     --color-primary-content: #fff;
     position: relative;
+    isolation: isolate;
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     container-type: inline-size;
