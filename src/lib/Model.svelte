@@ -57,16 +57,18 @@
 
 {#snippet annotationPanel()}
     <AnnotationPanel {annotations} {visible} ontoggle={toggleVisible} visibilityLabel="Show pins">
-        {#if annotations.items.length}
-            <label class="fieldset-label">
-                <input type="checkbox" class="checkbox checkbox-sm" bind:checked={showLabels}/>
-                Show labels
-            </label>
-        {/if}
+        {#snippet visibilityControls()}
+            {#if annotations.items.length}
+                <label class="fieldset-label">
+                    <input type="checkbox" class="checkbox checkbox-sm" bind:checked={showLabels}/>
+                    Show labels
+                </label>
+            {/if}
+        {/snippet}
         {#if annotations.canCreate}
-            <button type="button" class="btn btn-sm btn-square" disabled={annotations.busy}
-                    aria-label="Add pin" title="Add pin" aria-pressed={placingPin} onclick={() => placingPin = !placingPin}>
-                <MapPinPlus aria-hidden="true" />
+            <button type="button" class="btn btn-sm w-full" disabled={annotations.busy}
+                    aria-pressed={placingPin} onclick={() => placingPin = !placingPin}>
+                <MapPinPlus size={22} aria-hidden="true" /> Add pin
             </button>
         {/if}
     </AnnotationPanel>

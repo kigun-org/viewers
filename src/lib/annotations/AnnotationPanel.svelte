@@ -10,6 +10,7 @@
         visible,
         ontoggle,
         visibilityLabel = 'Show annotations',
+        visibilityControls,
         selected,
         children,
     }: {
@@ -17,6 +18,7 @@
         visible: boolean,
         ontoggle: () => void,
         visibilityLabel?: string,
+        visibilityControls?: Snippet,
         selected?: Annotation['id'],
         children?: Snippet,
     } = $props();
@@ -36,10 +38,13 @@
 </script>
 
 <div class="annotation-panel">
-    <label class="fieldset-label">
-        <input type="checkbox" class="checkbox checkbox-sm" checked={visible} onchange={ontoggle}/>
-        {visibilityLabel}
-    </label>
+    <div class="flex items-center gap-3">
+        <label class="fieldset-label">
+            <input type="checkbox" class="checkbox checkbox-sm" checked={visible} onchange={ontoggle}/>
+            {visibilityLabel}
+        </label>
+        {#if visible}{@render visibilityControls?.()}{/if}
+    </div>
     {#if annotations.error}
         <p role="alert">{annotations.error}</p>
     {/if}
